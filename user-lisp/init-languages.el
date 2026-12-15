@@ -34,49 +34,8 @@
          ("/go\\.work\\'" . go-work-ts-mode))
   :hook (go-ts-mode . my-go-setup))
 
-(defun my-format-python ()
-  (when (executable-find "ruff")
-    (my-format-safely
-     (lambda ()
-       (my-filter-buffer "ruff" "check" "--select" "I" "--fix-only"
-                         "--stdin-filename" buffer-file-name "-")
-       (my-filter-buffer "ruff" "format" "--stdin-filename" buffer-file-name "-")))))
-
-(defun my-python-setup ()
-  (my-enable-language-tools "pyright-langserver" #'my-format-python))
-
-(use-package python
-  :hook (python-ts-mode . my-python-setup))
-
-(defun my-project-prettier ()
-  "Find the nearest Prettier executable within this project."
-  (when-let* ((project (project-current))
-              (root (directory-file-name (project-root project)))
-              (dir (directory-file-name default-directory)))
-    (catch 'found
-      (while (file-in-directory-p dir root)
-        (let ((bin (expand-file-name "node_modules/.bin/prettier" dir)))
-          (when (file-executable-p bin) (throw 'found bin)))
-        (when (file-equal-p dir root) (throw 'found nil))
-        (setq dir (directory-file-name (file-name-directory dir)))))))
-
-(defun my-format-web ()
-  (my-format-safely
-   (lambda ()
-     (when-let* ((bin (my-project-prettier)))
-       (my-filter-buffer bin "--stdin-filepath" buffer-file-name)))))
-
-(defun my-web-setup ()
-  (my-enable-language-tools "typescript-language-server" #'my-format-web))
-
-(use-package js
-  :mode ("\\.[cm]?jsx?\\'" . js-ts-mode)
-  :hook (js-ts-mode . my-web-setup))
-
-(use-package typescript-ts-mode
-  :mode (("\\.[cm]?ts\\'" . typescript-ts-mode)
-         ("\\.tsx\\'" . tsx-ts-mode))
-  :hook ((typescript-ts-mode tsx-ts-mode) . my-web-setup))
+(require 'init-python)
+(require 'init-js-ts)
 
 ;; Emacs 32 ships markdown-ts-mode.  Emacs 31 uses the NonGNU ELPA mode.
 (unless (locate-library "markdown-ts-mode")

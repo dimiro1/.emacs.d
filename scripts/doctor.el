@@ -12,6 +12,6 @@
                         (featurep 'parinfer-rust))
                    (parinfer-rust-version) "missing")))
 (dolist (tool '("git" "cc" "c++" "curl" "rg" "gopls" "pyright-langserver"
-                "typescript-language-server" "node" "ruff"))
+                "typescript-language-server" "node" "python3" "black" "isort" "ruff"))
   (princ (format "%-28s %s\n" tool (or (executable-find tool) "not found"))))
-(princ "Prettier is resolved inside each project.\n")
+(princ "Python formatters prefer .venv/bin. Prettier and Biome use node_modules/.bin.\n")
