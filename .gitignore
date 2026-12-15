@@ -1,0 +1,11 @@
+/elpa/
+/eln-cache/
+/tree-sitter/
+/parinfer-rust/
+/etc/
+/var/
+/user-lisp/.user-lisp-autoloads.el
+*.elc
+*~
+.\#*
+.DS_Store

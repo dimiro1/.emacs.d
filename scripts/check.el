@@ -1,0 +1,28 @@
+;;; check.el --- Verify a complete offline startup -*- lexical-binding: t; -*-
+
+(dolist (pkg my-packages)
+  (unless (package-installed-p pkg)
+    (error "Missing %s, run make bootstrap" pkg)))
+(dolist (lang my-grammars)
+  (unless (treesit-language-available-p lang)
+    (error "Missing grammar %s, run make bootstrap" lang)))
+(require 'parinfer-rust-mode)
+(unless (and (featurep 'parinfer-rust)
+             (member (parinfer-rust-version) parinfer-rust-supported-versions))
+  (error "Missing or incompatible Parinfer native module"))
+
+(require 'cl-lib)
+(require 'bytecomp)
+(cl-letf (((symbol-function 'open-network-stream)
+           (lambda (&rest _) (error "Network request during startup"))))
+  (add-to-list 'load-path user-lisp-directory)
+  (let ((byte-compile-error-on-warn t))
+    (dolist (file (directory-files user-lisp-directory t "^[^.].*\\.el\\'"))
+      (unless (byte-compile-file file)
+        (error "Failed to compile %s" file))))
+  (load (expand-file-name "scripts/load.el" user-emacs-directory)))
+
+(unless (and (featurep 'init-git) (custom-theme-enabled-p 'ef-night)
+             vertico-mode marginalia-mode global-corfu-mode global-diff-hl-mode)
+  (error "Configuration failed to initialize"))
+(message "Configuration loaded successfully")

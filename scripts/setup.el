@@ -1,0 +1,15 @@
+;;; setup.el --- Shared batch setup and dependencies -*- lexical-binding: t; -*-
+
+(load (expand-file-name "early-init.el" user-emacs-directory))
+(require 'package)
+(package-initialize)
+
+(defconst my-packages
+  (append '(vertico marginalia consult orderless corfu magit diff-hl
+            ef-themes spacious-padding parinfer-rust-mode)
+          (when (eq system-type 'darwin) '(exec-path-from-shell))
+          (unless (locate-library "markdown-ts-mode") '(markdown-mode))))
+
+(defconst my-grammars
+  (append '(go gomod gowork python javascript jsdoc typescript tsx)
+          (when (locate-library "markdown-ts-mode") '(markdown markdown-inline))))
