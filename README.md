@@ -53,19 +53,16 @@ files. The server shuts down when its last managed buffer closes.
 | Files | Language server | Save behavior |
 | --- | --- | --- |
 | Go | `gopls` | Organize imports and format with gofumpt through Eglot |
-| Python | `pyright-langserver` | Format with Black or Ruff and sort imports with isort or Ruff |
-| JS, JSX, TS, TSX | `typescript-language-server` | Format with project-local Prettier or Biome |
+| Python | `pyright-langserver` | Manual by default, with optional Black or Ruff |
+| JS, JSX, TS, TSX | `typescript-language-server` | Manual by default, with optional Prettier or Biome |
 | Markdown | None | Manual formatting |
 | Lisp | None | Parinfer Smart mode with local electric pairing disabled |
 
-For example, install Go, Node.js and uv as needed, then choose from these
-commands. Install formatters according to the project's conventions.
+Install Go and Node.js as needed, then choose the corresponding servers.
 
 ```sh
 go install golang.org/x/tools/gopls@latest
 npm install --global pyright typescript-language-server typescript@6
-uv tool install ruff                 # or black and isort separately
-npm install --save-dev prettier      # or @biomejs/biome
 ```
 
 Consult project searches also need `rg` (ripgrep). Emacs 32 uses its built-in
@@ -73,32 +70,24 @@ Markdown mode and Emacs 31 uses `markdown-mode`. Built-in EditorConfig reads
 project preferences. Code buffers trim whitespace on edited lines by default.
 A formatter failure rolls back partial formatting and lets the save continue.
 
-### Project formatting
+### Project settings
 
-On save, Emacs looks for the nearest tool settings up to the project root.
-Missing tools and ambiguous choices skip the affected step. Use this in
-trusted repositories because saving can run project-local executables.
+Pyright uses the project's `.venv/bin/python` when it is executable.
+Otherwise Pyright chooses its interpreter. Explicit directory-local
+`eglot-workspace-configuration` settings take precedence.
 
-- Python prefers `.venv/bin/` and falls back to PATH. Automatic detection
-  uses Python 3.11+ and its standard TOML parser. It recognizes
-  `[tool.black]`, `[tool.isort]`, and Ruff's explicit `[tool.ruff.format]`
-  and import sorting rules (`I` or `I001`). Standalone Ruff and isort
-  configuration files also work. A lint-only Ruff setup leaves formatting
-  alone. Import sorting runs first.
-- JS and TS use `node_modules/.bin/` only. A Prettier config file or a
-  `prettier` key in `package.json` selects Prettier. A `biome.json` or
-  `biome.jsonc` selects Biome. If both are configured together, choose one
-  explicitly.
-
-Override each choice in the project's `.dir-locals.el`. Use `nil` to skip
-a step or `auto` to restore detection. For example, this project uses Black,
-leaves imports alone and uses Biome for JS and TS.
+Only Go organizes imports and formats on save by default. Python, JavaScript
+and TypeScript leave that to the project. To opt in to formatting, add the
+settings you want to the project's `.dir-locals.el` and reopen the files.
 
 ```elisp
-((python-ts-mode . ((my-python-formatter . black)
-                    (my-python-import-sorter . nil)))
- (nil . ((my-js-ts-formatter . biome))))
+((nil . ((my-python-formatter . black)
+         (my-js-ts-formatter . biome))))
 ```
+
+Python accepts `black` or `ruff` and prefers `.venv/bin/` over PATH. JS and TS
+accept `prettier` or `biome` from `node_modules/.bin/`. Use `nil` or omit a
+setting to leave formatting off. Enable these tools only in trusted projects.
 
 ## Everyday keys
 
@@ -132,8 +121,8 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [init-completion](user-lisp/init-completion.el) | Minibuffer, Corfu and Consult bindings |
 | [init-development](user-lisp/init-development.el) | Projects, Eglot and safe formatting |
 | [init-languages](user-lisp/init-languages.el) | Language-specific hooks and tools |
-| [init-python](user-lisp/init-python.el) | Python formatting and import sorting |
-| [init-js-ts](user-lisp/init-js-ts.el) | JavaScript and TypeScript formatting |
+| [init-python](user-lisp/init-python.el) | Pyright and optional formatting |
+| [init-js-ts](user-lisp/init-js-ts.el) | JS/TS language server and optional formatting |
 | [init-git](user-lisp/init-git.el) | Magit refresh and gutter indicators |
 
 Use `setopt` for user options, `setopt-local` for buffer-specific options,

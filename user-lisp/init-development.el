@@ -4,12 +4,27 @@
   :defer t
   :custom (project-list-file (locate-user-emacs-file "var/projects")))
 
+(defun my-eglot-workspace-configuration (_server)
+  "Eglot calls this in a temporary buffer at the project root."
+  (cond
+   ((derived-mode-p 'go-ts-mode 'go-mode) '(:gopls (:gofumpt t)))
+   ((and (derived-mode-p 'python-mode 'python-ts-mode)
+         (not (file-remote-p default-directory)))
+    (let ((python (expand-file-name ".venv/bin/python")))
+      (when (and (file-regular-p python) (file-executable-p python))
+        `(:python (:pythonPath ,python)))))))
+
 (use-package eglot
   :commands eglot-ensure
   :custom
   (eglot-sync-connect nil)
   (eglot-autoshutdown t)
-  (eglot-events-buffer-config '(:size 0)))
+  (eglot-events-buffer-config '(:size 0))
+  :config
+  ;; Project settings in .dir-locals.el take precedence over this default.
+  (setq-default eglot-workspace-configuration #'my-eglot-workspace-configuration)
+  (add-to-list 'eglot-server-programs
+               '((python-mode python-ts-mode) . ("pyright-langserver" "--stdio"))))
 
 (defun my-enable-language-tools (server formatter)
   "Use FORMATTER on save and start SERVER in local projects."
@@ -18,24 +33,13 @@
     (when (and (executable-find server) (project-current))
       (eglot-ensure))))
 
-(defun my-project-directories ()
-  "List directories from the current file up to the local project root."
-  (when-let* ((_ (not (file-remote-p default-directory)))
-              (project (project-current)))
-    (let ((root (project-root project))
-          (dir (file-name-as-directory (expand-file-name default-directory)))
-          dirs)
-      (while (and dir (file-in-directory-p dir root))
-        (push dir dirs)
-        (setq dir (unless (file-equal-p dir root) (file-name-parent-directory dir))))
-      (nreverse dirs))))
-
-(defun my-project-executable (dirs relative)
-  "Find the nearest executable named RELATIVE in DIRS."
-  (seq-some (lambda (dir)
-              (let ((path (expand-file-name relative dir)))
-                (and (file-regular-p path) (file-executable-p path) path)))
-            dirs))
+(defun my-project-executable (relative)
+  "Find RELATIVE between the current directory and the project root."
+  (when-let* ((project (project-current))
+              (dir (locate-dominating-file default-directory relative))
+              (_ (file-in-directory-p dir (project-root project)))
+              (file (expand-file-name relative dir)))
+    (and (file-regular-p file) (file-executable-p file) file)))
 
 (defun my-filter-buffer (program &rest args)
   "Replace the buffer with PROGRAM's stdout only after successful exit."

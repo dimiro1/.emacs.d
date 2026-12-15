@@ -3,7 +3,6 @@
 (require 'init-development)
 (declare-function eglot-format-buffer "eglot")
 (declare-function eglot-managed-p "eglot")
-(defvar eglot-workspace-configuration)
 
 (use-package treesit
   :custom
@@ -25,7 +24,6 @@
        (eglot-format-buffer)))))
 
 (defun my-go-setup ()
-  (setq-local eglot-workspace-configuration '(:gopls (:gofumpt t)))
   (my-enable-language-tools "gopls" #'my-format-go))
 
 (use-package go-ts-mode

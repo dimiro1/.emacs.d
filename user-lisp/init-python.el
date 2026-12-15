@@ -1,59 +1,24 @@
-;;; init-python.el --- Python project formatting and import sorting -*- lexical-binding: t; -*-
+;;; init-python.el --- Pyright and optional formatting -*- lexical-binding: t; -*-
 
 (require 'init-development)
 
-(defcustom my-python-formatter 'auto
-  "Formatter to use on save.  Set this per project in .dir-locals.el."
-  :type '(choice (const auto) (const black) (const ruff) (const nil))
-  :safe (lambda (value) (memq value '(auto black ruff nil)))
+(defcustom my-python-formatter nil
+  "Optional formatter for projects that request it in .dir-locals.el."
+  :type '(choice (const nil) (const black) (const ruff))
+  :safe (lambda (value) (memq value '(nil black ruff)))
   :group 'python)
-
-(defcustom my-python-import-sorter 'auto
-  "Import sorter to run before formatting, independently of the formatter."
-  :type '(choice (const auto) (const isort) (const ruff) (const nil))
-  :safe (lambda (value) (memq value '(auto isort ruff nil)))
-  :group 'python)
-
-(defun my-python-detect-tools (dirs)
-  "Return the formatter and import sorter declared in DIRS.
-Use Python's standard TOML parser in isolated mode.  Never evaluate a
-project's Python files or guess from dependencies installed on PATH."
-  (when-let* ((python (and dirs (executable-find "python3"))))
-    (with-temp-buffer
-      (when (equal 0 (apply #'call-process python nil '(t nil) nil "-I" "-S"
-                            (expand-file-name "scripts/python-tools.py" user-emacs-directory) dirs))
-        (mapcar (lambda (name) (unless (equal name "none") (intern-soft name)))
-                (split-string (buffer-string)))))))
-
-(defun my-python-executable (dirs tool)
-  "Prefer a project virtual environment for the selected TOOL."
-  (when tool
-    (let ((name (symbol-name tool)))
-      (or (my-project-executable dirs (concat ".venv/bin/" name))
-          (executable-find name)))))
-
-(defun my-python-apply-tools ()
-  "Resolve settings at save time so directory locals and external edits apply."
-  (let* ((dirs (my-project-directories))
-         (auto (when (memq 'auto (list my-python-formatter my-python-import-sorter))
-                 (my-python-detect-tools dirs)))
-         (formatter (if (eq my-python-formatter 'auto) (car auto) my-python-formatter))
-         (sorter (if (eq my-python-import-sorter 'auto) (cadr auto) my-python-import-sorter)))
-    (when-let* ((bin (my-python-executable dirs sorter)))
-      (pcase sorter
-        ('isort
-         (if (file-exists-p buffer-file-name)
-             (my-filter-buffer bin "--filename" buffer-file-name "-")
-           (my-filter-buffer bin "-")))
-        ('ruff (my-filter-buffer bin "check" "--select" "I001" "--fix-only"
-                                 "--stdin-filename" buffer-file-name "-"))))
-    (when-let* ((bin (my-python-executable dirs formatter)))
-      (pcase formatter
-        ('black (my-filter-buffer bin "--quiet" "--stdin-filename" buffer-file-name "-"))
-        ('ruff (my-filter-buffer bin "format" "--stdin-filename" buffer-file-name "-"))))))
 
 (defun my-format-python ()
-  (my-format-safely #'my-python-apply-tools))
+  "Run only the explicitly selected formatter, without sorting imports."
+  (when my-python-formatter
+    (my-format-safely
+     (lambda ()
+       (let* ((name (symbol-name my-python-formatter))
+              (bin (or (my-project-executable (concat ".venv/bin/" name))
+                       (executable-find name))))
+         (when bin
+           (my-filter-buffer bin (if (eq my-python-formatter 'black) "--quiet" "format")
+                             "--stdin-filename" buffer-file-name "-")))))))
 
 (defun my-python-setup ()
   (my-enable-language-tools "pyright-langserver" #'my-format-python))
