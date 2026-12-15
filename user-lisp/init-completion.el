@@ -23,6 +23,13 @@
          ("M-s l" . consult-line)
          ("M-s r" . consult-ripgrep)))
 
+(use-package avy
+  :bind (("C-:" . avy-goto-char-timer)
+         ("C-;" . avy-goto-char-timer))
+  :custom
+  (avy-all-windows t)
+  (avy-keys '(?t ?n ?s ?e ?r ?i ?a ?o))) ; Colemak-DH home row
+
 (defun my-corfu-auto ()
   "Enable automatic suggestions only for programming buffers."
   (setopt-local corfu-auto t))

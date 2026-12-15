@@ -5,7 +5,7 @@
 (package-initialize)
 
 (defconst my-packages
-  (append '(vertico marginalia consult orderless corfu magit diff-hl
+  (append '(vertico marginalia consult orderless corfu avy magit diff-hl
             ef-themes spacious-padding parinfer-rust-mode)
           (when (eq system-type 'darwin) '(exec-path-from-shell))
           (unless (locate-library "markdown-ts-mode") '(markdown-mode))))

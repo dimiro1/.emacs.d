@@ -107,10 +107,14 @@ leaves imports alone and uses Biome for JS and TS.
 | `C-x p` | Project commands |
 | `C-x b` / `M-y` | Switch buffers / browse the kill ring |
 | `C-s` / `M-s l` | Incremental search / search buffer lines |
+| `C-:` / `C-;` | Jump to visible text across windows with Avy |
 | `M-s r` | Search the project with ripgrep |
 | `M-g g` / `M-g i` | Go to a line / jump to a symbol |
 | `M-.` / `M-?` / `M-,` | Definition / references / return |
 | `C-c t t` | Toggle Ef Night and Ef Day |
+
+For Avy, type a few characters, pause and press the label at your target.
+The labels use the Colemak-DH home row.
 
 Use space-separated search terms in any order in the minibuffer. Corfu
 suggests completions after two characters in programming modes. Elsewhere,
