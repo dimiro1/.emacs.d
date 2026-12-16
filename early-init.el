@@ -3,9 +3,13 @@
 (when (< emacs-major-version 31)
   (error "This configuration requires Emacs 31 or newer"))
 
-(setopt tool-bar-mode nil
-        scroll-bar-mode nil
-        tab-bar-mode nil
+;; Terminal-only builds can omit the graphical frame controls.
+(when (fboundp 'tool-bar-mode)
+  (setopt tool-bar-mode nil))
+(when (fboundp 'scroll-bar-mode)
+  (setopt scroll-bar-mode nil))
+
+(setopt tab-bar-mode nil
         tab-bar-show nil
         global-tab-line-mode nil
         inhibit-startup-screen t)
