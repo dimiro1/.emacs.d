@@ -134,7 +134,11 @@ to return to the saved diff.
 
 | Key | Action |
 | --- | --- |
-| `C-c r p` | Start or reopen a PR |
+| `C-c r p` | Start or reopen a standalone PR |
+| `C-c r s` | Start or resume a GitHub stack by number or URL |
+| `C-u C-c r s` | Choose a starting PR from the stack |
+| `C-c r n` / `C-c r b` | Next / previous open PR |
+| `C-c r j` | Jump to an open PR in this stack |
 | `C-c r r` | Resume a saved review in this repository, even offline |
 | `C-c r d` | Show the full PR diff |
 | `C-c r f` | Refresh the current review from GitHub |
@@ -143,14 +147,39 @@ to return to the saved diff.
 | `C-c r x` | Finish and remove the local review after confirmation |
 
 Switch projects to pause. Refresh requires a clean checkout and saved
-buffers. It keeps two snapshots. After a rebase, the incremental comparison
-can include upstream changes, so check the full diff.
+buffers. `C-c r i` compares the last two distinct PR heads. If only the
+base changes, the full diff updates and the incremental comparison stays
+available. After a rebase, that comparison can include upstream changes.
 
-Use **Finish** for reviews. It removes the worktree, review branch and
+If another tool switches the branch or moves its tip, Magit status shows
+the expected branch and commit. Review commands pause and the gutters
+return to ordinary Git changes. Restore the expected checkout to resume.
+
+Use **Finish** for reviews. It removes the worktree, its review branches and
 saved revisions, including ignored files in the checkout. General worktree
 removal leaves branches and review references behind. To discard local
 changes or unexpected commits, use `C-u M-x miro-review-finish` and confirm.
 Save or discard unsaved buffer edits first.
+
+### Stacked pull requests
+
+Use `C-c r s` with a native GitHub stack number or URL. Stack #42 in
+`api` uses one project, `api.review-stack-42/`. Emacs creates a local
+branch for each PR on first visit. Your terminal can stay in this
+directory. Let active agents finish before switching PRs.
+
+Open Magit status with `C-x g`. Press `TAB` to fold the stack or `RET`
+on an open PR to switch to it. Save buffers and commit or stash local
+changes first. Emacs reloads changed files and closes buffers for files
+removed by the switch. Each diff uses that PR's own merge base.
+
+Resuming checks the stack order and flags upstream changes as `updated`.
+Use `C-c r f` to refresh the current PR. Other PRs keep their saved
+snapshots. Offline, use `C-c r j` to revisit a previously fetched PR.
+If GitHub reports that a PR closed or merged on your first visit, Emacs
+updates the list and keeps your current checkout.
+Finishing removes the entire stack review, including branches for PRs
+that have since left the stack. Standalone reviews stay separate.
 
 ## Git worktrees
 
@@ -289,6 +318,7 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [miro-git](user-lisp/miro-git.el) | Magit refresh, diff highlighting and gutter indicators |
 | [miro-worktree](user-lisp/miro-worktree.el) | Worktree picker, creation, checkout and removal |
 | [miro-review](user-lisp/miro-review.el) | PR commands, sessions and [review design](docs/review.md) |
+| [miro-review-stack](user-lisp/miro-review-stack.el) | Stack order, PR selection and cached snapshots |
 | [miro-review-github](user-lisp/miro-review-github.el) | Remote selection and GitHub requests |
 | [miro-review-git](user-lisp/miro-review-git.el) | Review snapshots and Git operations |
 | [miro-review-magit](user-lisp/miro-review-magit.el) | Review status, diffs and gutters |

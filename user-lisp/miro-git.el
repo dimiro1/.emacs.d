@@ -15,11 +15,14 @@
 (use-package miro-review
   :bind ("C-c r" . miro-review)
   :commands (miro-review-session miro-review-pr miro-review-resume
+             miro-review-stack miro-review-stack-next
+             miro-review-stack-previous miro-review-stack-jump
              miro-review-diff miro-review-diff-since-refresh
              miro-review-refresh miro-review-open miro-review-finish))
 
 (use-package miro-review-magit
-  :commands (miro-review-magit-insert miro-review-magit-gutter))
+  :commands (miro-review-magit-insert miro-review-magit-gutter
+             miro-review-magit-check-visible))
 
 (defun miro-git--review-gutter ()
   "Only load review support for files in linked checkouts."
@@ -41,6 +44,8 @@
              (not (or (active-minibuffer-window) (bound-and-true-p transient--prefix)
                       magit-inhibit-refresh (process-live-p magit-this-process))))
     (let ((magit-inhibit-refresh t)) ; Avoid nested refreshes during process I/O.
+      (when (featurep 'miro-review-magit)
+        (miro-review-magit-check-visible))
       (dolist (buffer (buffer-list))
         (with-current-buffer buffer
           (when-let* ((_ (derived-mode-p 'magit-status-mode))

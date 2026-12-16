@@ -1,8 +1,7 @@
 # Reviewing GitHub pull requests in Emacs
 
-**Status** — [Standalone PR reviews](../README.md#github-pr-reviews) are
-implemented. Validate them on a real PR before adding stacks. Stack
-commands, keys and session fields below are planned.
+See [PR reviews](../README.md#github-pr-reviews) for the commands and
+[stacked pull requests](../README.md#stacked-pull-requests) for navigation.
 
 ## The review loop
 
@@ -28,19 +27,20 @@ for file selection, navigation and comparison.
 ## Commands
 
 `C-c r` opens a context-sensitive Transient. Every action is also an
-interactive command available through `M-x`. Hide stack actions until the
-stack milestone and only offer session actions where they apply.
+interactive command available through `M-x`. Stack navigation appears
+only inside a stack review.
 
 | Key after `C-c r` | Command | Purpose |
 | --- | --- | --- |
 | `p` | `miro-review-pr` | Start or resume a standalone PR |
-| `s` | `miro-review-stack` | Open a stack by ID, optionally at a specific PR |
+| `s` | `miro-review-stack` | Start or resume by stack ID or URL. Use `C-u C-c r s` to choose a PR |
 | `r` | `miro-review-resume` | Pick an existing review in this repository |
 | `d` | `miro-review-diff` | Show the full PR diff |
 | `i` | `miro-review-diff-since-refresh` | Compare the previous and current heads |
 | `f` | `miro-review-refresh` | Fetch the current PR and update its snapshot |
 | `o` | `miro-review-open` | Open the current PR on GitHub |
 | `n` / `b` | `miro-review-stack-next` / `miro-review-stack-previous` | Move within the stack |
+| `j` | `miro-review-stack-jump` | Choose an open PR in the current stack |
 | `x` | `miro-review-finish` | Confirm local cleanup |
 
 ## Session identity and checkout
@@ -100,7 +100,7 @@ review picker and `C-c w w` use the same session data.
 | --- | --- |
 | Session | Repository identity, remote, kind, ID, current PR and owned branches |
 | Each visited PR | Number, URL, title, author, branch, current and previous snapshots |
-| Stack | Ordered entries, open or closed state, visits and last position |
+| Stack | Ordered entries, GitHub state, upstream revisions and last PR number |
 
 Validate the registered checkout, repository, branch and expected head
 before changing anything. Treat missing or inconsistent metadata as a
@@ -121,9 +121,11 @@ primary checkout preserves the previous head after a force push.
   network operations. A failed fetch leaves the last usable review intact.
 - Protect unsaved buffers and local changes. If an external agent changes
   the checkout during a fetch, stop before overwriting its work.
-- Keep the current and previous snapshots per PR. A refresh with identical
-  revisions preserves the last meaningful comparison. A target change can
-  change the full diff even if the head stays the same.
+- Rotate the previous snapshot only when the PR head changes. A new base
+  updates the full diff and gutters without replacing the previous head.
+- Keep existing snapshots pinned until the checkout succeeds. Only then
+  pin the new revisions and publish the session. A refused checkout leaves
+  no new references for cleanup.
 - When the old head is no longer an ancestor of the new one, warn about
   rewritten history and open the full diff. The head-to-head comparison
   remains available explicitly and may include upstream changes.
@@ -150,35 +152,59 @@ fails, keep its branches. Report any remaining resources if cleanup only
 partly succeeds. General worktree removal normally keeps branches, so direct
 review users to the finish command for complete cleanup.
 
-## Stack milestone
+## Stack reviews
+
+Resolve the stack number through [GitHub REST](https://docs.github.com/en/rest/pulls/stacks).
+Use the returned node ID to read every page of
+[stack entries](https://docs.github.com/en/graphql/reference/pulls#pullrequeststackentry).
+Order PRs by position and reject incomplete or ambiguous results.
+The saved session keeps the active PR at the top level, the last known
+GitHub order in `entries` and inactive snapshots in `others`.
 
 Keep **one directory and one Emacs project for the entire stack**. Switch
 local branches in place so Codex or Claude can stay in that directory.
 Create each branch and fetch its PR on first visit. Returning to a visited
 PR restores its snapshot until the reviewer explicitly refreshes it.
 
-- Start at the requested open PR, the saved position or the first open PR.
-  Follow GitHub's order, skip closed and merged entries and stop at either end.
-- On resume or explicit refresh, update stack membership and ordering.
-  Use the saved order offline. Refreshing the list alone never replaces
-  reviewed code. Offline navigation requires a previously fetched snapshot.
-- Show a collapsible stack section in Magit status. Mark current, visited
-  and unvisited entries. Visits imply no approval. Press `RET` to jump.
+- Start at the first open PR or resume at the saved PR by number. Use the
+  same Vertico picker for an explicit start (`C-u C-c r s`) and jumps
+  (`C-c r j`). Both list open PRs in GitHub's stack order.
+- On resume, advance to the next open PR if the saved PR closed or merged.
+  Show the picker if only earlier PRs remain open or the saved PR left
+  the stack. If none remain open, offer to finish. Keep all visited
+  snapshots until cleanup.
+- Next and previous skip closed and merged PRs and stop at either end.
+  Use the saved order offline. If fetching an unvisited PR fails, report
+  the error and stay on the current PR. Cached PRs remain available.
+- On resume or explicit refresh, update stack membership, order and GitHub
+  state. Mark a saved PR as updated if its upstream head or base SHA changed.
+  Only explicit refresh updates the current snapshot. If the current PR
+  closed or merged, keep its snapshot and show its new state without switching.
+- Show a collapsible stack section in Magit status with aligned PR numbers,
+  titles and state indicators (draft, merged, closed, updated). Mark the
+  current PR. Leave review progress to GitHub. Press `RET` to jump to an
+  open PR and `TAB` to toggle the section.
 - Before switching, require a clean worktree and no unsaved file buffers
-  in that project. Leave stashing and discarding to the user. Update the
-  saved position, Magit and gutters only after a successful switch.
+  in that project. Leave stashing and discarding to the user. Warn about
+  external processes only on removal. Update the saved position, Magit
+  and gutters only after a successful switch.
+- After switching, refresh unmodified file buffers in the review worktree
+  whose contents changed on disk. Close an unmodified buffer only if the
+  switch removed its file. Preserve other buffers and the window layout
+  where possible. Recheck each buffer for edits before refreshing or closing it.
 
 ## Implementation and verification
 
 | Module | Responsibility |
 | --- | --- |
 | `miro-review.el` | Interactive commands, Transient, session lifecycle and persistence |
+| `miro-review-stack.el` | Navigation, per-PR snapshot selection and stack rows |
 | `miro-review-github.el` | Repository resolution, asynchronous GitHub queries and stack metadata |
 | `miro-review-git.el` | Fetches, worktrees, branches, snapshot comparisons and cleanup |
 | `miro-review-magit.el` | Status sections, range diffs and review-local gutters |
 
 Use the existing `use-package` conventions. Share worktree operations through
-small public functions. Extract state or stack modules only as complexity grows.
+small public functions.
 
 1. **Standalone PRs.** Implement start, review, resume, refresh, open and finish.
    Use temporary Git repositories and stub GitHub responses in ERT. Cover
@@ -191,12 +217,10 @@ small public functions. Extract state or stack modules only as complexity grows.
    Verify the original checkout and unrelated branches remain untouched.
 3. **Stacks.** Test branch switching in a single directory, per-PR bases,
    cached visits, ordering changes, dirty buffers, navigation boundaries
-   and cleanup across branches.
-
-### Implementation details to settle
-
-- Decide what to show when a saved PR has left its stack or the last
-  open PR has merged. Refreshing metadata should preserve local work.
+   and cleanup across branches. Switch back from a PR that added one file
+   and changed another. Verify that the added file's buffer closes, the
+   changed file reloads in place and buffers in other worktrees stay intact.
+   Check that failed switches leave buffers alone.
 
 ## Deferred work
 

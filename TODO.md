@@ -8,13 +8,15 @@
 
 - [ ] Add a command to review and clean up obsolete local branches after
   their worktrees have been removed.
+- [ ] Explore opt-in `UserPromptSubmit` hooks for [Codex](https://developers.openai.com/codex/hooks/)
+  and [Claude Code](https://code.claude.com/docs/en/hooks#userpromptsubmit).
+  Read the worktree's `miro-review.json` and verify the branch and HEAD
+  before supplying the current PR and diff range with the next prompt.
 
 ## Hard
 
-- [ ] Try a [standalone PR review](README.md#github-pr-reviews) on a real
-  multi-commit PR before adding stacks. Check the [review workflow](docs/review.md#implementation-and-verification).
-- [ ] Add [stack reviews](docs/review.md#stack-milestone) with one worktree
-  per stack and a local branch for each visited PR.
+- [ ] Validate [stack reviews](docs/review.md#stack-reviews) on a real GitHub
+  stack. Check per-PR diffs, switching, resume, refresh and cleanup.
 - [ ] Explore [author mode](docs/review.md#deferred-work) for editing and
   pushing changes to your own PRs while preserving the feature branch.
 - [ ] Add inline code explanations modeled on Neovim’s `:Annotate`.
