@@ -1,6 +1,6 @@
-;;; init-appearance.el --- Themes, fonts and spacing -*- lexical-binding: t; -*-
+;;; miro-appearance.el --- Themes, fonts and spacing -*- lexical-binding: t; -*-
 
-(defcustom my-theme-pair
+(defcustom miro-theme-pair
   (if (locate-library "ef-themes")
       '(ef-night ef-day)
     '(modus-vivendi-tinted modus-operandi-tinted))
@@ -8,17 +8,17 @@
   :type '(list (symbol :tag "Dark") (symbol :tag "Light"))
   :group 'faces)
 
-(defun my-toggle-theme ()
-  "Switch between the two themes in `my-theme-pair'."
+(defun miro-toggle-theme ()
+  "Switch between the two themes in `miro-theme-pair'."
   (interactive)
-  (let ((next (if (custom-theme-enabled-p (car my-theme-pair))
-                  (cadr my-theme-pair)
-                (car my-theme-pair))))
+  (let ((next (if (custom-theme-enabled-p (car miro-theme-pair))
+                  (cadr miro-theme-pair)
+                (car miro-theme-pair))))
     (mapc #'disable-theme custom-enabled-themes)
     (load-theme next t)))
 
-(load-theme (car my-theme-pair) t)
-(keymap-global-set "C-c t t" #'my-toggle-theme)
+(load-theme (car miro-theme-pair) t)
+(keymap-global-set "C-c t t" #'miro-toggle-theme)
 
 ;; Face heights are in tenths of a point. Keep the font across theme changes.
 (custom-set-faces
@@ -33,4 +33,4 @@
      :scroll-bar-width 8 :fringe-width 8))
   (spacious-padding-mode t))
 
-(provide 'init-appearance)
+(provide 'miro-appearance)

@@ -6,9 +6,9 @@
   (error "Emacs needs dynamic module support"))
 
 ;; Keep package installation out of normal startup and the byte compiler.
-(unless (seq-every-p #'package-installed-p my-packages)
+(unless (seq-every-p #'package-installed-p miro-packages)
   (package-refresh-contents)
-  (dolist (pkg my-packages)
+  (dolist (pkg miro-packages)
     (unless (package-installed-p pkg)
       (package-install pkg))))
 
@@ -27,9 +27,9 @@
 (require 'treesit)
 (dolist (lib '(go-ts-mode python js typescript-ts-mode))
   (require lib))
-(when (memq 'markdown my-grammars)
+(when (memq 'markdown miro-grammars)
   (require 'markdown-ts-mode))
-(dolist (lang my-grammars)
+(dolist (lang miro-grammars)
   (unless (treesit-language-available-p lang)
     (treesit-install-language-grammar lang)
     (unless (treesit-language-available-p lang)

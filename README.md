@@ -98,8 +98,8 @@ and TypeScript leave that to the project. To opt in to formatting, add the
 settings you want to the project's `.dir-locals.el` and reopen the files.
 
 ```elisp
-((nil . ((my-python-formatter . black)
-         (my-js-ts-formatter . biome))))
+((nil . ((miro-python-formatter . black)
+         (miro-js-ts-formatter . biome))))
 ```
 
 Python accepts `black` or `ruff` and prefers `.venv/bin/` over PATH. JS and TS
@@ -132,15 +132,22 @@ a newline. Pause on a prefix to see available commands with Which Key.
 
 | Module | Responsibility |
 | --- | --- |
-| [init-system](user-lisp/init-system.el) | Local state, backups and shell environment |
-| [init-defaults](user-lisp/init-defaults.el) | Editing, file refresh, EditorConfig and whitespace |
-| [init-appearance](user-lisp/init-appearance.el) | Theme pair, Modus fallback and padding |
-| [init-completion](user-lisp/init-completion.el) | Minibuffer, Corfu and Consult bindings |
-| [init-development](user-lisp/init-development.el) | Projects, Eglot and safe formatting |
-| [init-languages](user-lisp/init-languages.el) | Language-specific hooks and tools |
-| [init-python](user-lisp/init-python.el) | Pyright and optional formatting |
-| [init-js-ts](user-lisp/init-js-ts.el) | JS/TS language server and optional formatting |
-| [init-git](user-lisp/init-git.el) | Magit refresh, diff highlighting and gutter indicators |
+| [miro-system](user-lisp/miro-system.el) | Local state, backups and shell environment |
+| [miro-defaults](user-lisp/miro-defaults.el) | Editing, file refresh, EditorConfig and whitespace |
+| [miro-appearance](user-lisp/miro-appearance.el) | Theme pair, Modus fallback and padding |
+| [miro-completion](user-lisp/miro-completion.el) | Minibuffer, Corfu and Consult bindings |
+| [miro-development](user-lisp/miro-development.el) | Projects, Eglot and safe formatting |
+| [miro-languages](user-lisp/miro-languages.el) | Language-specific hooks and tools |
+| [miro-python](user-lisp/miro-python.el) | Pyright and optional formatting |
+| [miro-js-ts](user-lisp/miro-js-ts.el) | JS/TS language server and optional formatting |
+| [miro-git](user-lisp/miro-git.el) | Magit refresh, diff highlighting and gutter indicators |
+
+Each module provides a feature matching its filename, such as `miro-git`.
+Use `miro-` for commands, options and shared functions such as
+`miro-toggle-theme`, `miro-theme-pair` and `miro-format-safely`.
+Keep private helpers and variables under `miro-<module>--`, as in
+`miro-python--setup` and `miro-git--last-head`. Type `M-x miro` to browse
+the configuration's commands.
 
 Use `setopt` for user options, `setopt-local` for buffer-specific options,
 and `:custom` in `use-package` declarations. Keep bindings beside their

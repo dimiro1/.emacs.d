@@ -1,4 +1,4 @@
-;;; init-system.el --- Local state and the shell environment -*- lexical-binding: t; -*-
+;;; miro-system.el --- Local state and the shell environment -*- lexical-binding: t; -*-
 
 (dolist (dir '("etc" "var/backups" "var/auto-save"))
   (make-directory (locate-user-emacs-file dir) t))
@@ -31,4 +31,4 @@
   :custom (exec-path-from-shell-variables '("PATH" "MANPATH" "SDKROOT"))
   :init (exec-path-from-shell-initialize))
 
-(provide 'init-system)
+(provide 'miro-system)

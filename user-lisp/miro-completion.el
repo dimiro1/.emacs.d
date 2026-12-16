@@ -1,4 +1,4 @@
-;;; init-completion.el --- Minibuffer, navigation and completion at point -*- lexical-binding: t; -*-
+;;; miro-completion.el --- Minibuffer, navigation and completion at point -*- lexical-binding: t; -*-
 
 (use-package vertico
   :custom (vertico-mode t))
@@ -30,12 +30,12 @@
   (avy-all-windows t)
   (avy-keys '(?t ?n ?s ?e ?r ?i ?a ?o))) ; Colemak-DH home row
 
-(defun my-corfu-auto ()
+(defun miro-completion--corfu-auto ()
   "Enable automatic suggestions only for programming buffers."
   (setopt-local corfu-auto t))
 
 (defvar corfu--index)
-(defun my-corfu-return ()
+(defun miro-corfu-return ()
   "Accept an explicit selection, otherwise start a new line."
   (interactive)
   (if (>= corfu--index 0)
@@ -46,9 +46,9 @@
 (use-package corfu
   :demand t
   :functions (corfu-insert corfu-quit)
-  :hook (prog-mode . my-corfu-auto)
+  :hook (prog-mode . miro-completion--corfu-auto)
   :bind (:map corfu-map
-              ("RET" . my-corfu-return)
+              ("RET" . miro-corfu-return)
               ("C-n" . corfu-next)
               ("C-p" . corfu-previous))
   :custom
@@ -59,7 +59,7 @@
   (global-corfu-mode t)
   :config
   ;; Let our RET command decide whether to accept the current preview.
-  (add-to-list 'corfu-continue-commands 'my-corfu-return))
+  (add-to-list 'corfu-continue-commands 'miro-corfu-return))
 
 (use-package corfu-popupinfo
   :after corfu
@@ -67,4 +67,4 @@
   (corfu-popupinfo-delay '(0.8 . 0.4))
   (corfu-popupinfo-mode t))
 
-(provide 'init-completion)
+(provide 'miro-completion)

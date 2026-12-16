@@ -1,4 +1,4 @@
-;;; init-git.el --- Git indicators and live status for external edits -*- lexical-binding: t; -*-
+;;; miro-git.el --- Git indicators and live status for external edits -*- lexical-binding: t; -*-
 
 (use-package diff-hl
   :functions diff-hl-magit-post-refresh
@@ -8,9 +8,9 @@
 
 (defvar magit-this-process)
 (defvar magit-inhibit-refresh)
-(defvar-local my-magit-last-head nil)
+(defvar-local miro-git--last-head nil)
 
-(defun my-refresh-visible-status ()
+(defun miro-git--refresh-visible-status ()
   "Refresh each visible local status once, without saving repository buffers."
   (when (and (>= (float-time (or (current-idle-time) 0)) 3)
              (not (or (active-minibuffer-window) (bound-and-true-p transient--prefix)
@@ -26,8 +26,8 @@
               ;; A full magit-refresh can prompt to save other buffers.
               (magit-refresh-buffer)
               (let ((head (magit-rev-parse-safe "HEAD")))
-                (unless (equal head my-magit-last-head)
-                  (setq my-magit-last-head head)
+                (unless (equal head miro-git--last-head)
+                  (setq miro-git--last-head head)
                   (diff-hl-magit-post-refresh))))))))))
 
 (use-package magit
@@ -43,8 +43,8 @@
   (add-hook 'magit-post-refresh-hook #'diff-hl-magit-post-refresh)
   ;; Repeating idle timers fire once per idle period.  A regular timer
   ;; keeps updating the view even while we read without pressing keys.
-  (defvar my-magit-timer
+  (defvar miro-git--refresh-timer
     (unless noninteractive
-      (run-at-time 3 3 #'my-refresh-visible-status))))
+      (run-at-time 3 3 #'miro-git--refresh-visible-status))))
 
-(provide 'init-git)
+(provide 'miro-git)

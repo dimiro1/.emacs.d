@@ -1,9 +1,9 @@
 ;;; check.el --- Verify a complete offline startup -*- lexical-binding: t; -*-
 
-(dolist (pkg my-packages)
+(dolist (pkg miro-packages)
   (unless (package-installed-p pkg)
     (error "Missing %s, run make bootstrap" pkg)))
-(dolist (lang my-grammars)
+(dolist (lang miro-grammars)
   (unless (treesit-language-available-p lang)
     (error "Missing grammar %s, run make bootstrap" lang)))
 (require 'parinfer-rust-mode)
@@ -22,7 +22,7 @@
         (error "Failed to compile %s" file))))
   (load (expand-file-name "scripts/load.el" user-emacs-directory)))
 
-(unless (and (featurep 'init-git) (custom-theme-enabled-p 'ef-night)
+(unless (and (featurep 'miro-git) (custom-theme-enabled-p 'ef-night)
              vertico-mode marginalia-mode global-corfu-mode global-diff-hl-mode)
   (error "Configuration failed to initialize"))
 (message "Configuration loaded successfully")

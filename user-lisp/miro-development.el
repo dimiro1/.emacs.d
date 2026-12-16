@@ -1,10 +1,10 @@
-;;; init-development.el --- Project-aware language services -*- lexical-binding: t; -*-
+;;; miro-development.el --- Project-aware language services -*- lexical-binding: t; -*-
 
 (use-package project
   :defer t
   :custom (project-list-file (locate-user-emacs-file "var/projects")))
 
-(defun my-eglot-workspace-configuration (_server)
+(defun miro-development--eglot-workspace-configuration (_server)
   "Eglot calls this in a temporary buffer at the project root."
   (cond
    ((derived-mode-p 'go-ts-mode 'go-mode) '(:gopls (:gofumpt t)))
@@ -22,18 +22,18 @@
   (eglot-events-buffer-config '(:size 0))
   :config
   ;; Project settings in .dir-locals.el take precedence over this default.
-  (setq-default eglot-workspace-configuration #'my-eglot-workspace-configuration)
+  (setq-default eglot-workspace-configuration #'miro-development--eglot-workspace-configuration)
   (add-to-list 'eglot-server-programs
                '((python-mode python-ts-mode) . ("pyright-langserver" "--stdio"))))
 
-(defun my-enable-language-tools (server formatter)
+(defun miro-enable-language-tools (server formatter)
   "Use FORMATTER on save and start SERVER in local projects."
   (when (and buffer-file-name (not (file-remote-p buffer-file-name)))
     (add-hook 'before-save-hook formatter 10 t)
     (when (and (executable-find server) (project-current))
       (eglot-ensure))))
 
-(defun my-project-executable (relative)
+(defun miro-project-executable (relative)
   "Find RELATIVE between the current directory and the project root."
   (when-let* ((project (project-current))
               (dir (locate-dominating-file default-directory relative))
@@ -41,7 +41,7 @@
               (file (expand-file-name relative dir)))
     (and (file-regular-p file) (file-executable-p file) file)))
 
-(defun my-filter-buffer (program &rest args)
+(defun miro-filter-buffer (program &rest args)
   "Replace the buffer with PROGRAM's stdout only after successful exit."
   (let ((output (generate-new-buffer " *formatter*"))
         (coding-system-for-read 'utf-8-unix)
@@ -55,7 +55,7 @@
           (replace-region-contents (point-min) (point-max) output))
       (kill-buffer output))))
 
-(defun my-format-safely (formatter)
+(defun miro-format-safely (formatter)
   "Run FORMATTER on the full buffer, rolling back partial results on error."
   (when (and (buffer-modified-p) (not buffer-read-only))
     (save-excursion
@@ -65,4 +65,4 @@
             (atomic-change-group (funcall formatter))
           (error (message "Saving without formatting: %s" (error-message-string err))))))))
 
-(provide 'init-development)
+(provide 'miro-development)
