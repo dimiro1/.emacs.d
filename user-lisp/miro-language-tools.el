@@ -1,24 +1,6 @@
-;;; miro-development.el --- Project-aware language services -*- lexical-binding: t; -*-
+;;; miro-language-tools.el --- Eglot and shared formatting helpers -*- lexical-binding: t; -*-
 
-(use-package treesit
-  :defer t
-  :custom (treesit-font-lock-level 4))
-
-(use-package project
-  :defer t
-  :custom
-  (project-list-file (locate-user-emacs-file "var/projects"))
-  (project-switch-commands
-   '((project-find-file "Find file")
-     (consult-project-buffer "Buffer")
-     (consult-ripgrep "Ripgrep")
-     (project-find-dir "Find directory")
-     (project-vc-dir "VC-Dir")
-     (project-eshell "Eshell")
-     (project-any-command "Other")))
-  (project-mode-line 'non-remote))
-
-(defun miro-development--eglot-workspace-configuration (_server)
+(defun miro-language-tools--eglot-settings (_server)
   "Eglot calls this in a temporary buffer at the project root."
   (cond
    ((derived-mode-p 'go-ts-mode 'go-mode) '(:gopls (:gofumpt t)))
@@ -36,7 +18,7 @@
   (eglot-events-buffer-config '(:size 0))
   :config
   ;; Project settings in .dir-locals.el take precedence over this default.
-  (setq-default eglot-workspace-configuration #'miro-development--eglot-workspace-configuration)
+  (setq-default eglot-workspace-configuration #'miro-language-tools--eglot-settings)
   (add-to-list 'eglot-server-programs
                '((python-mode python-ts-mode) . ("pyright-langserver" "--stdio"))))
 
@@ -46,14 +28,6 @@
     (add-hook 'before-save-hook formatter 10 t)
     (when (and (executable-find server) (project-current))
       (eglot-ensure))))
-
-(defun miro-project-executable (relative)
-  "Find RELATIVE between the current directory and the project root."
-  (when-let* ((project (project-current))
-              (dir (locate-dominating-file default-directory relative))
-              (_ (file-in-directory-p dir (project-root project)))
-              (file (expand-file-name relative dir)))
-    (and (file-regular-p file) (file-executable-p file) file)))
 
 (defun miro-filter-buffer (program &rest args)
   "Replace the buffer with PROGRAM's stdout only after successful exit."
@@ -79,4 +53,4 @@
             (atomic-change-group (funcall formatter))
           (error (message "Saving without formatting: %s" (error-message-string err))))))))
 
-(provide 'miro-development)
+(provide 'miro-language-tools)

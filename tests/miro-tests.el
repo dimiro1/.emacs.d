@@ -59,18 +59,18 @@
     (unwind-protect
         (with-temp-buffer
           (setq major-mode 'python-ts-mode)
-          (should-not (miro-development--eglot-workspace-configuration nil))
+          (should-not (miro-language-tools--eglot-settings nil))
           (make-directory (file-name-directory python) t)
           (write-region "" nil python nil 'silent)
           (set-file-modes python #o644)
-          (should-not (miro-development--eglot-workspace-configuration nil))
+          (should-not (miro-language-tools--eglot-settings nil))
           (set-file-modes python #o755)
-          (should (equal (miro-development--eglot-workspace-configuration nil)
+          (should (equal (miro-language-tools--eglot-settings nil)
                          `(:python (:pythonPath ,python))))
           (setq major-mode 'typescript-ts-mode)
-          (should-not (miro-development--eglot-workspace-configuration nil))
+          (should-not (miro-language-tools--eglot-settings nil))
           (setq major-mode 'go-ts-mode)
-          (should (equal (miro-development--eglot-workspace-configuration nil)
+          (should (equal (miro-language-tools--eglot-settings nil)
                          '(:gopls (:gofumpt t)))))
       (delete-directory dir t))))
 

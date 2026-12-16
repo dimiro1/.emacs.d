@@ -312,8 +312,9 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [miro-defaults](user-lisp/miro-defaults.el) | Editing, file refresh, EditorConfig and whitespace |
 | [miro-appearance](user-lisp/miro-appearance.el) | Redshift themes, fonts and padding |
 | [miro-completion](user-lisp/miro-completion.el) | Minibuffer, Corfu and Consult bindings |
-| [miro-development](user-lisp/miro-development.el) | Projects, Eglot and safe formatting |
-| [miro-languages](user-lisp/miro-languages.el) | Language-specific hooks and tools |
+| [miro-project](user-lisp/miro-project.el) | Project settings, switch menu and executable lookup |
+| [miro-language-tools](user-lisp/miro-language-tools.el) | Eglot, language server startup and shared formatting helpers |
+| [miro-languages](user-lisp/miro-languages.el) | Tree-sitter, language modes and hooks |
 | [miro-python](user-lisp/miro-python.el) | Pyright and optional formatting |
 | [miro-js-ts](user-lisp/miro-js-ts.el) | JS/TS language server and optional formatting |
 | [miro-git](user-lisp/miro-git.el) | Magit refresh, diff highlighting and gutter indicators |

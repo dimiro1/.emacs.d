@@ -1,6 +1,7 @@
 ;;; miro-js-ts.el --- JavaScript and TypeScript project tools -*- lexical-binding: t; -*-
 
-(require 'miro-development)
+(require 'miro-language-tools)
+(require 'miro-project)
 
 (defcustom miro-js-ts-formatter nil
   "Optional project-local formatter selected in .dir-locals.el."

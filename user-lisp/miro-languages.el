@@ -1,11 +1,13 @@
-;;; miro-languages.el --- Language modes, servers and formatters -*- lexical-binding: t; -*-
+;;; miro-languages.el --- Tree-sitter, language modes and hooks -*- lexical-binding: t; -*-
 
-(require 'miro-development)
+(require 'miro-language-tools)
+
 (declare-function eglot-format-buffer "eglot")
 (declare-function eglot-managed-p "eglot")
 
 (use-package treesit
   :custom
+  (treesit-font-lock-level 4)
   (treesit-auto-install-grammar nil)
   (treesit-enabled-modes '(python-ts-mode js-ts-mode go-ts-mode
                            typescript-ts-mode tsx-ts-mode)))

@@ -7,7 +7,7 @@
 (require 'miro-defaults)
 (require 'miro-appearance)
 (require 'miro-completion)
-(require 'miro-development)
+(require 'miro-project)
 (require 'miro-languages)
 (require 'miro-git)
 

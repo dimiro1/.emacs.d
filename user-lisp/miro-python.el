@@ -1,6 +1,7 @@
 ;;; miro-python.el --- Pyright and optional formatting -*- lexical-binding: t; -*-
 
-(require 'miro-development)
+(require 'miro-language-tools)
+(require 'miro-project)
 
 (defcustom miro-python-formatter nil
   "Optional formatter for projects that request it in .dir-locals.el."
