@@ -44,6 +44,14 @@
       (should (equal magit-buffer-diff-range (concat base ".." head)))
       (should (search-forward "file.txt" nil t)))))
 
+(ert-deftest miro-review-missing-nested-worktree-does-not-duplicate-session ()
+  (miro-review-test-with-remote
+    (miro-review-test-start)
+    (let* ((default-directory main)
+           (nested (miro-worktree-add "nested" :base "main" :directory (concat root "nested"))))
+      (rename-file (directory-file-name nested) (expand-file-name "moved" parent))
+      (should (equal (mapcar #'car (miro-review--sessions)) (list root))))))
+
 (ert-deftest miro-review-diverged-target-excludes-upstream-changes ()
   (miro-review-test-with-remote
     (let ((tip (miro-review-test-commit source "second change" "only-pr.txt")))

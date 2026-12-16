@@ -19,6 +19,44 @@
     (`(,path ,_ ,_ nil . ,_) (file-name-as-directory path))
     (_ (user-error "No primary checkout in this repository"))))
 
+(defun miro-worktree--available-p (entry)
+  "Return non-nil if Magit ENTRY has an accessible checkout."
+  (pcase-let ((`(,path ,_ ,_ ,bare ,_ ,_ ,prunable) entry))
+    (and (not bare) (not prunable)
+         (file-exists-p (expand-file-name ".git" path)))))
+
+(defun miro-worktree-available (&optional linked-only)
+  "Return accessible worktrees with unambiguous paths.
+With LINKED-ONLY, exclude the primary checkout."
+  (let* ((all (magit-list-worktrees))
+         (live (seq-filter #'miro-worktree--available-p all)))
+    ;; Magit can resolve a missing nested checkout to its parent's root.
+    (cl-loop for entry in live
+             unless (and linked-only (eq entry (car all)))
+             when (= 1 (cl-count (car entry) live :key #'car :test #'equal))
+             collect entry)))
+
+(defun miro-worktree-same-repository-p (path)
+  "Return non-nil if PATH shares the current repository's Git directory."
+  (when-let* ((origin (magit-gitdir nil t))
+              (target (magit-gitdir path t)))
+    (file-equal-p origin target)))
+
+(defun miro-worktree--matches-p (entry)
+  "Check the branch and commit of ENTRY against the checkout on disk."
+  (pcase-let ((`(,path ,head ,branch . ,_) entry))
+    (let ((default-directory path))
+      (and (equal branch (magit-get-current-branch))
+           (equal head (magit-rev-parse-safe "--verify" "HEAD"))))))
+
+(defun miro-worktree--validate (entry &optional linked-only)
+  "Recheck ENTRY and return its path, requiring a linked checkout if LINKED-ONLY."
+  (unless (and (member entry (miro-worktree-available linked-only))
+               (miro-worktree-same-repository-p (car entry))
+               (miro-worktree--matches-p entry))
+    (user-error "Worktree changed or unavailable, select it again"))
+  (car entry))
+
 (defun miro-worktree--git (&rest args)
   "Run Git with ARGS and report failures before changing editor state."
   (with-temp-buffer
@@ -137,7 +175,7 @@ With CUSTOM, ask for the directory of a new checkout."
                (existing (and local (cl-find branch (magit-list-worktrees)
                                              :key #'caddr :test #'equal))))
     (if existing
-        (car existing)
+        (miro-worktree--validate existing)
       (miro-worktree-add branch :base (unless local (concat "refs/remotes/" ref))
                          :track (not local)
                          :directory (miro-worktree-directory branch custom)))))
@@ -249,8 +287,7 @@ BRANCH-WIDTH is shared across the full list, including filtered rows."
 (defun miro-worktree--choices (entries)
   "Pair stable, searchable labels with their Magit worktree ENTRIES."
   (cl-loop for entry in entries
-           for (path head branch bare) = entry
-           when (and (not bare) (file-directory-p path))
+           for (path head branch) = entry
            collect (cons (concat (or branch (substring head 0 8)) " "
                                  (abbreviate-file-name (directory-file-name path)))
                          entry)))
@@ -306,9 +343,9 @@ Call UPDATE with each result and stop outstanding queries on exit."
 (defun miro-worktree-switch ()
   "Select an existing worktree and open its project dispatch menu."
   (interactive)
-  (let ((default-directory (miro-worktree-root)))
-    (miro-worktree-visit
-     (car (miro-worktree--read "Switch worktree: " (magit-list-worktrees))))))
+  (let* ((default-directory (miro-worktree-root))
+         (entry (miro-worktree--read "Switch worktree: " (miro-worktree-available))))
+    (miro-worktree-visit (miro-worktree--validate entry))))
 
 ;;;; Removal
 
@@ -433,12 +470,12 @@ Return the primary path if the current worktree was removed."
          (current (file-equal-p path (miro-worktree-root))))
     (when (or (file-equal-p path primary) (nth 5 entry))
       (user-error "Cannot remove the primary or a locked worktree"))
+    (miro-worktree--validate entry t)
     (let* ((discard (miro-worktree--confirm path force branch))
            (_ (when verify (funcall verify)))
            (buffers (miro-worktree--buffers path)))
       (let ((default-directory primary))
-        (unless (member entry (cdr (magit-list-worktrees)))
-          (user-error "Worktree changed, select it again"))
+        (miro-worktree--validate entry t)
         ;; Clean removals rely on Git's own refusal to discard changes.
         (when (and discard (not (equal discard (miro-worktree--changes path))))
           (user-error "Files changed during confirmation, review %s again" path))
@@ -460,8 +497,8 @@ Return the primary path if the current worktree was removed."
   "Remove a linked worktree, keeping its branch.
 With prefix FORCE, allow discarding confirmed Git changes."
   (interactive "P")
-  (miro-worktree-root)
-  (miro-worktree--remove
-   (miro-worktree--read "Remove worktree: " (cdr (magit-list-worktrees))) force))
+  (let* ((default-directory (miro-worktree-root))
+         (entry (miro-worktree--read "Remove worktree: " (miro-worktree-available t))))
+    (miro-worktree--remove entry force)))
 
 (provide 'miro-worktree)

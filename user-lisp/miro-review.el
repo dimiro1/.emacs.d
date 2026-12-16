@@ -77,10 +77,10 @@
 
 (defun miro-review--sessions ()
   "Return (ROOT . REVIEW) pairs for registered review worktrees."
-  (cl-loop for (root) in (cdr (magit-list-worktrees))
-           for review = (let ((default-directory root))
-                          (when (file-directory-p root) (miro-review-session)))
-           when review collect (cons root review)))
+  (cl-loop for (root) in (miro-worktree-available t)
+           for review = (let ((default-directory root)) (miro-review-session))
+           when (and review (miro-worktree-same-repository-p root))
+           collect (cons root review)))
 
 (defun miro-review--changed-buffers (old next)
   "Collect existing file buffers affected by the change from OLD to NEXT."
