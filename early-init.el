@@ -17,4 +17,6 @@
 ;; Keep the standard archives ahead of MELPA for packages offered by both.
 (with-eval-after-load 'package
   (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t)
-  (setopt package-archive-priorities '(("gnu" . 2) ("nongnu" . 1))))
+  ;; GNU ELPA's Avy 0.5.0 lacks the linum-mode declaration for modern Emacs.
+  (setopt package-pinned-packages '((avy . "melpa"))
+          package-archive-priorities '(("gnu" . 2) ("nongnu" . 1))))

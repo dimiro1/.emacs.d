@@ -5,12 +5,15 @@
 (unless module-file-suffix
   (error "Emacs needs dynamic module support"))
 
-;; Keep package installation out of normal startup and the byte compiler.
-(unless (seq-every-p #'package-installed-p miro-packages)
-  (package-refresh-contents)
-  (dolist (pkg miro-packages)
-    (unless (package-installed-p pkg)
-      (package-install pkg))))
+;; Pinning an archive doesn't change an already installed Avy 0.5.0.
+(let ((old-avy (and (package-installed-p 'avy)
+                    (not (package-installed-p 'avy '(20241101 1357))))))
+  (when (or old-avy (not (seq-every-p #'package-installed-p miro-packages)))
+    (package-refresh-contents)
+    (when old-avy (package-upgrade 'avy))
+    (dolist (pkg miro-packages)
+      (unless (package-installed-p pkg)
+        (package-install pkg)))))
 
 (require 'parinfer-rust-mode)
 (unless (file-exists-p parinfer-rust-library)
