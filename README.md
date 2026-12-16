@@ -28,7 +28,24 @@ the shell. Restart an existing daemon after changing the configuration.
 
 ## Reviewing external changes
 
-Open a repository with `C-x g`. Leave Magit visible beside the file you are
+Press `C-x g` to open Magit status. Check **Untracked files** for new files,
+then press `d w` to review staged and unstaged changes together against HEAD.
+In the diff buffer, use `M-g i` to filter changed filenames with Consult
+and jump to a file's diff.
+
+| Key in a Magit diff | Action |
+| --- | --- |
+| `TAB` | Expand or collapse the file or hunk at point |
+| `n` / `p` | Move to the next or previous section |
+| `M-n` / `M-p` | Move between files from a file heading, or between hunks within a file |
+| `SPC` / `DEL` | Scroll forward or backward |
+| `C-j` | Open the working copy at the corresponding line |
+| `g` / `q` | Refresh the diff or quit the diff window |
+
+Magit highlights syntax and word-level changes as you move into each hunk.
+Visited hunks stay highlighted until the buffer refreshes.
+
+To follow ongoing edits, leave Magit status visible beside the file you are
 reviewing. A timer checks every three seconds after at least three seconds of
 idle time. It refreshes local status buffers, including external staging and
 commits. A selection, minibuffer prompt, transient menu or active Magit
@@ -123,7 +140,7 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [init-languages](user-lisp/init-languages.el) | Language-specific hooks and tools |
 | [init-python](user-lisp/init-python.el) | Pyright and optional formatting |
 | [init-js-ts](user-lisp/init-js-ts.el) | JS/TS language server and optional formatting |
-| [init-git](user-lisp/init-git.el) | Magit refresh and gutter indicators |
+| [init-git](user-lisp/init-git.el) | Magit refresh, diff highlighting and gutter indicators |
 
 Use `setopt` for user options, `setopt-local` for buffer-specific options,
 and `:custom` in `use-package` declarations. Keep bindings beside their

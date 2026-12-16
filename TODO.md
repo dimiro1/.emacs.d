@@ -15,9 +15,6 @@
 
 ## Moderate
 
-- [ ] **Top priority** — Add a changed-file picker like Neovim’s `Space g`.
-  List staged, unstaged, and untracked files in the current Git worktree.
-  Let users filter the list, preview changes, and open the selected file.
 - [ ] Add a command like Neovim’s `:KillPort` to stop a process listening
   on a TCP port. Prompt for the port if omitted, let the user choose among
   multiple listeners, and ask for confirmation before stopping the process.

@@ -33,6 +33,12 @@
 (use-package magit
   :functions (magit-rev-parse-safe magit-refresh-buffer)
   :bind ("C-x g" . magit-status)
+  :custom
+  ;; Highlight each hunk on first visit to keep large diffs quick to open.
+  (magit-diff-fontify-hunk t)
+  (magit-diff-refine-hunk t)
+  (magit-diff-specify-hunk-foreground nil)
+  (magit-diff-use-indicator-faces t)
   :config
   (add-hook 'magit-post-refresh-hook #'diff-hl-magit-post-refresh)
   ;; Repeating idle timers fire once per idle period.  A regular timer
