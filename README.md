@@ -60,6 +60,40 @@ before deciding which changes to keep.
 margin. Use `C-x v [` and `C-x v ]` to visit hunks. When an agent commits,
 review the commit from Magit's log. The gutter is for the current working tree.
 
+## Git worktrees
+
+Each local checkout is an Emacs project. The mode line shows the project
+name alongside the Git branch for tracked files. Switching opens the usual
+`C-x p p` menu for that directory. Press `f` to find a file. Existing
+buffers stay open, so you can compare files across worktrees.
+
+| Key | Command | With `C-u` |
+| --- | --- | --- |
+| `C-c w w` | Switch worktrees | Same picker |
+| `C-c w c` | Create a branch and worktree | Choose a starting revision and directory without fetching |
+| `C-c w b` | Check out an existing branch | Choose the directory for a new checkout |
+| `C-c w d` | Remove a worktree and keep its branch | Allow discarding Git changes after confirmation |
+
+Filter the picker by branch or path. The current checkout has a `*`.
+As Git finishes each row, `+` and `-` show tracked line changes against
+HEAD, `?` counts untracked files, and `↑` and `↓` count commits ahead of
+and behind the local default branch. A dash means a count is unavailable.
+
+Creating `feature/login` from any checkout of `~/dev/api` suggests
+`~/dev/api.feature-login`. Creation fetches the default branch from
+Magit's primary remote (`magit.primaryRemote`, then `upstream`, then
+`origin`) without moving local branches. If fetching fails, Emacs asks
+before using a cached revision. Repositories without a remote use their
+local default branch. Existing branch completion uses local Git data.
+Fetch in Magit to discover new remote branches.
+
+Removal needs `lsof` to warn about external processes working in the
+directory. Save or discard unsaved file edits and stop active Emacs jobs
+first, even with `C-u`. **Git deletes ignored files too**, including
+local `.env` files. After successful removal, Emacs closes the checkout's
+unmodified file buffers and forgets the project. Removing the current
+checkout opens project dispatch for the primary worktree.
+
 ## Language tools
 
 Install the tools you use separately. Run `make doctor` to check availability.
@@ -125,6 +159,7 @@ listener changes before confirmation, run the command again.
 | Key | Action |
 | --- | --- |
 | `C-x p` | Project commands |
+| `C-c w` | Git worktrees |
 | `C-x b` / `M-y` | Switch buffers / browse the kill ring |
 | `C-s` / `M-s l` | Incremental search / search buffer lines |
 | `C-:` / `C-;` | Jump to visible text across windows with Avy |
@@ -157,6 +192,7 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [miro-python](user-lisp/miro-python.el) | Pyright and optional formatting |
 | [miro-js-ts](user-lisp/miro-js-ts.el) | JS/TS language server and optional formatting |
 | [miro-git](user-lisp/miro-git.el) | Magit refresh, diff highlighting and gutter indicators |
+| [miro-worktree](user-lisp/miro-worktree.el) | Worktree picker, creation, checkout and removal |
 
 Each module provides a feature matching its filename, such as `miro-git`.
 Use `miro-` for commands, options and shared functions such as

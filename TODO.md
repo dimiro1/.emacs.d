@@ -15,7 +15,8 @@
 
 ## Moderate
 
-- [ ] Manage Git worktrees from Emacs using Worktrunk (`wt`).
+- [ ] Add a command to review and clean up obsolete local branches after
+  their worktrees have been removed.
 
 ## Hard
 

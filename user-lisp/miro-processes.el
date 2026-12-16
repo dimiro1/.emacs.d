@@ -6,14 +6,14 @@
 (defun miro-processes--lsof (&rest args)
   "Group lsof name fields by PID, with the selection given by ARGS."
   (unless (executable-find "lsof")
-    (user-error "Install lsof to list local TCP listeners"))
+    (user-error "Install lsof to inspect local processes"))
   (with-temp-buffer
     ;; Field output preserves spaces in directory names.  Exit 1 also
     ;; means no matches, for example when a listener has just exited.
     (let ((status (apply #'call-process "lsof" nil t nil "-nP" "-a" "-Fpn" args))
           records)
       (unless (memq status '(0 1))
-        (user-error "Cannot query listeners with lsof (%s)" status))
+        (user-error "Cannot query processes with lsof (%s)" status))
       (goto-char (point-min))
       (while (re-search-forward (rx bol (or (seq "p" (group (+ digit)))
                                             (seq "n" (group (+ nonl)))) eol) nil t)
@@ -21,6 +21,11 @@
             (push (list (string-to-number (match-string 1))) records)
           (when records (push (match-string 2) (cdar records)))))
       records)))
+
+(defun miro-processes-working-directories ()
+  "Return (PID DIRECTORY) pairs for this user's local processes."
+  (let ((default-directory "/"))
+    (miro-processes--lsof "-u" (number-to-string (user-uid)) "-d" "cwd")))
 
 (defun miro-processes--ports (addresses)
   "Collect distinct TCP ports from IPv4 and IPv6 ADDRESSES."

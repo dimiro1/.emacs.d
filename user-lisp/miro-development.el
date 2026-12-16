@@ -2,7 +2,9 @@
 
 (use-package project
   :defer t
-  :custom (project-list-file (locate-user-emacs-file "var/projects")))
+  :custom
+  (project-list-file (locate-user-emacs-file "var/projects"))
+  (project-mode-line 'non-remote))
 
 (defun miro-development--eglot-workspace-configuration (_server)
   "Eglot calls this in a temporary buffer at the project root."

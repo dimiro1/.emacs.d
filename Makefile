@@ -14,4 +14,4 @@ check:
 	$(BATCH) -l scripts/check.el
 
 test:
-	$(BATCH) -l scripts/load.el -l tests/miro-tests.el -f ert-run-tests-batch-and-exit
+	$(BATCH) -l scripts/load.el $(addprefix -l ,$(wildcard tests/*-tests.el)) -f ert-run-tests-batch-and-exit

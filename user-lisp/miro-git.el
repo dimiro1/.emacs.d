@@ -47,4 +47,10 @@
     (unless noninteractive
       (run-at-time 3 3 #'miro-git--refresh-visible-status))))
 
+(use-package miro-worktree
+  :bind (("C-c w w" . miro-worktree-switch)
+         ("C-c w c" . miro-worktree-create)
+         ("C-c w b" . miro-worktree-checkout)
+         ("C-c w d" . miro-worktree-remove)))
+
 (provide 'miro-git)
