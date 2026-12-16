@@ -437,7 +437,7 @@ Return the primary path if the current worktree was removed."
           (user-error "Files changed during confirmation, review %s again" path))
         (apply #'miro-worktree--git "worktree" "remove"
                (append (when discard '("--force")) (list "--" path))))
-      (project-forget-project path)
+      (project-forget-project (abbreviate-file-name path))
       (dolist (buffer buffers)
         (when (and (buffer-live-p buffer) (not (buffer-modified-p buffer)))
           (kill-buffer buffer)))

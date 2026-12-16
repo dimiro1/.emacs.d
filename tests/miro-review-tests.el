@@ -27,7 +27,7 @@
   (with-current-buffer (window-buffer)
     (should (derived-mode-p 'magit-diff-mode))
     (should (equal default-directory root))
-    (should (equal (project-root (project-current)) root))
+    (should (file-equal-p (project-root (project-current)) root))
     (should (equal magit-buffer-diff-range (concat from ".." head)))))
 
 (defun miro-review-test-start ()
