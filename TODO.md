@@ -15,9 +15,6 @@
 
 ## Moderate
 
-- [ ] Add a command like Neovim’s `:KillPort` to stop a process listening
-  on a TCP port. Prompt for the port if omitted, let the user choose among
-  multiple listeners, and ask for confirmation before stopping the process.
 - [ ] Manage Git worktrees from Emacs using Worktrunk (`wt`).
 
 ## Hard

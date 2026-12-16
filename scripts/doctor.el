@@ -11,6 +11,6 @@
                (if (and (require 'parinfer-rust-mode nil t)
                         (featurep 'parinfer-rust))
                    (parinfer-rust-version) "missing")))
-(dolist (tool '("git" "cc" "c++" "curl" "rg" "gopls" "pyright-langserver"
+(dolist (tool '("git" "cc" "c++" "curl" "rg" "lsof" "gopls" "pyright-langserver"
                 "typescript-language-server" "node" "python3"))
   (princ (format "%-28s %s\n" tool (or (executable-find tool) "not found"))))

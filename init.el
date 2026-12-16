@@ -3,6 +3,7 @@
 ;; Emacs adds user-lisp/ to load-path and compiles it before reading init.el.
 ;; Run make bootstrap once before starting a fresh checkout.
 (require 'miro-system)
+(require 'miro-processes)
 (require 'miro-defaults)
 (require 'miro-appearance)
 (require 'miro-completion)

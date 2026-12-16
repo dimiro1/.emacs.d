@@ -106,6 +106,20 @@ Python accepts `black` or `ruff` and prefers `.venv/bin/` over PATH. JS and TS
 accept `prettier` or `biome` from `node_modules/.bin/`. Use `nil` or omit a
 setting to leave formatting off. Enable these tools only in trusted projects.
 
+## Stopping a local server
+
+Run `M-x miro-kill-port` and type a port, process name, PID or part of a
+working directory. The picker also matches directory names hidden by the
+ellipsis. Each row represents one process and lists all its listening TCP
+ports. Use the directory to distinguish worktrees running
+the same server. The command needs `lsof` on PATH and shows only processes
+owned by your user, excluding the current Emacs process.
+
+Press `RET` to select a process, then `y` to request a graceful shutdown
+with `SIGTERM`. If it stays running, use `C-u M-x miro-kill-port` and type
+`yes` to send `SIGKILL`. Both actions affect the whole process. If the
+listener changes before confirmation, run the command again.
+
 ## Everyday keys
 
 | Key | Action |
@@ -133,6 +147,8 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | Module | Responsibility |
 | --- | --- |
 | [miro-system](user-lisp/miro-system.el) | Local state, backups and shell environment |
+| [miro-utils](user-lisp/miro-utils.el) | Shared display helpers |
+| [miro-processes](user-lisp/miro-processes.el) | Find and stop local TCP listeners |
 | [miro-defaults](user-lisp/miro-defaults.el) | Editing, file refresh, EditorConfig and whitespace |
 | [miro-appearance](user-lisp/miro-appearance.el) | Theme pair, Modus fallback and padding |
 | [miro-completion](user-lisp/miro-completion.el) | Minibuffer, Corfu and Consult bindings |
