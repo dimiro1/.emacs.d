@@ -285,7 +285,8 @@ listener changes before confirmation, run the command again.
 | `C-x b` / `M-y` | Switch buffers / browse the kill ring |
 | `C-s` / `M-s l` | Incremental search / search buffer lines |
 | `C-:` / `C-;` | Jump to visible text across windows with Avy |
-| `M-s r` | Search the project with ripgrep |
+| `C-x p g` / `M-s r` | Search with Consult and ripgrep (`rg`) from the project root |
+| `C-x p b` | Browse project buffers and recent files with Consult |
 | `M-g g` / `M-g i` | Go to a line / jump to a symbol |
 | `M-.` / `M-?` / `M-,` | Definition / references / return |
 | `C-c t t` | Toggle the preferred dark and light themes |

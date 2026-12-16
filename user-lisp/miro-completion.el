@@ -17,6 +17,8 @@
 
 (use-package consult
   :bind (("C-x b" . consult-buffer)
+         ("C-x p b" . consult-project-buffer)
+         ("C-x p g" . consult-ripgrep)
          ("C-c t s" . consult-theme)
          ("M-y"   . consult-yank-pop)
          ("M-g g" . consult-goto-line)

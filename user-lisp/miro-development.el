@@ -8,6 +8,14 @@
   :defer t
   :custom
   (project-list-file (locate-user-emacs-file "var/projects"))
+  (project-switch-commands
+   '((project-find-file "Find file")
+     (consult-project-buffer "Buffer")
+     (consult-ripgrep "Ripgrep")
+     (project-find-dir "Find directory")
+     (project-vc-dir "VC-Dir")
+     (project-eshell "Eshell")
+     (project-any-command "Other")))
   (project-mode-line 'non-remote))
 
 (defun miro-development--eglot-workspace-configuration (_server)
