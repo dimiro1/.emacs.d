@@ -26,6 +26,29 @@ terminal emulator's font.
 On macOS, graphical and daemon sessions import PATH, MANPATH and SDKROOT from
 the shell. Restart an existing daemon after changing the configuration.
 
+## Redshift themes
+
+Emacs starts with Redshift Midnight. Use `C-c t t` to toggle between
+Midnight and Dawn, or customize `miro-theme-pair` to choose another pair.
+`C-c t s` previews installed themes through Consult, including Redshift,
+Paper, Daylight and the Ef themes. Press `RET` to keep one or `C-g` to cancel.
+
+Edit [redshift-palettes.json](themes/redshift-palettes.json) to change colors.
+The `dark` and `light` sections supply shared colors. A named variant can
+override any of them. Use `C-c t p` to compare all five variants on the
+same code, annotations and diff, followed by swatches and hex values.
+Save the JSON and press `g` in the preview to refresh it. Press `q` to close.
+Reload the active theme with `M-x load-theme` to apply the saved colors.
+
+Redshift uses Modus for package faces. Tree-sitter level 4 provides syntax
+highlighting and Eglot adds semantic colors when the server supports them.
+Declarations use bold. Customize `redshift-italics` to change the styling of
+comments, documentation and parameters, then reload the theme.
+
+`make check` validates the palettes and checks contrast. Ordinary text needs
+4.5:1 on the main editor surfaces. Punctuation, line numbers and stale
+annotations need 3:1. Decorative guides are exempt.
+
 ## Reviewing external changes
 
 Press `C-x g` to open Magit status. Check **Untracked files** for new files,
@@ -166,7 +189,9 @@ listener changes before confirmation, run the command again.
 | `M-s r` | Search the project with ripgrep |
 | `M-g g` / `M-g i` | Go to a line / jump to a symbol |
 | `M-.` / `M-?` / `M-,` | Definition / references / return |
-| `C-c t t` | Toggle Ef Night and Ef Day |
+| `C-c t t` | Toggle the preferred dark and light themes |
+| `C-c t s` | Choose a theme with live preview |
+| `C-c t p` | Compare Redshift palettes |
 
 For Avy, type a few characters, pause and press the label at your target.
 The labels use the Colemak-DH home row.
@@ -185,7 +210,7 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [miro-utils](user-lisp/miro-utils.el) | Shared display helpers |
 | [miro-processes](user-lisp/miro-processes.el) | Find and stop local TCP listeners |
 | [miro-defaults](user-lisp/miro-defaults.el) | Editing, file refresh, EditorConfig and whitespace |
-| [miro-appearance](user-lisp/miro-appearance.el) | Theme pair, Modus fallback and padding |
+| [miro-appearance](user-lisp/miro-appearance.el) | Redshift themes, fonts and padding |
 | [miro-completion](user-lisp/miro-completion.el) | Minibuffer, Corfu and Consult bindings |
 | [miro-development](user-lisp/miro-development.el) | Projects, Eglot and safe formatting |
 | [miro-languages](user-lisp/miro-languages.el) | Language-specific hooks and tools |

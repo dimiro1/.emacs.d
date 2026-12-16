@@ -13,6 +13,9 @@
 
 (require 'cl-lib)
 (require 'bytecomp)
+(add-to-list 'load-path (locate-user-emacs-file "themes/"))
+(load (locate-user-emacs-file "scripts/check-palettes.el"))
+(redshift-check-palettes)
 (cl-letf (((symbol-function 'open-network-stream)
            (lambda (&rest _) (error "Network request during startup"))))
   (add-to-list 'load-path user-lisp-directory)
@@ -22,7 +25,7 @@
         (error "Failed to compile %s" file))))
   (load (expand-file-name "scripts/load.el" user-emacs-directory)))
 
-(unless (and (featurep 'miro-git) (custom-theme-enabled-p 'ef-night)
+(unless (and (featurep 'miro-git) (custom-theme-enabled-p (car miro-theme-pair))
              vertico-mode marginalia-mode global-corfu-mode global-diff-hl-mode)
   (error "Configuration failed to initialize"))
 (message "Configuration loaded successfully")

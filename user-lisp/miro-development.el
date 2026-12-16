@@ -1,5 +1,9 @@
 ;;; miro-development.el --- Project-aware language services -*- lexical-binding: t; -*-
 
+(use-package treesit
+  :defer t
+  :custom (treesit-font-lock-level 4))
+
 (use-package project
   :defer t
   :custom

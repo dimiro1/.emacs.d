@@ -2,9 +2,6 @@
 
 ## Easy
 
-- [ ] Bring Neovim’s Redshift and Redshift Midnight themes to Emacs.
-  Reuse the Modus-based themes in `~/.emacs.d.backup/themes/` and check
-  their colors against Neovim, which defaults to Redshift Midnight.
 - [ ] Configure Magit’s built-in Ediff integration for side-by-side file
   review in one frame. Start with the working copy versus the staged
   version, like Fugitive’s `:Gdiffsplit`, and support comparing revisions.

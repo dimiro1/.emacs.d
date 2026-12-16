@@ -12,3 +12,5 @@
 (require 'miro-git)
 
 (load custom-file 'noerror 'nomessage)
+;; Honor saved theme and typography preferences on the first load.
+(load-theme (car miro-theme-pair) t)

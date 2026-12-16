@@ -1,9 +1,10 @@
 ;;; miro-appearance.el --- Themes, fonts and spacing -*- lexical-binding: t; -*-
 
-(defcustom miro-theme-pair
-  (if (locate-library "ef-themes")
-      '(ef-night ef-day)
-    '(modus-vivendi-tinted modus-operandi-tinted))
+(let ((dir (locate-user-emacs-file "themes/")))
+  (add-to-list 'custom-theme-load-path dir)
+  (add-to-list 'load-path dir))
+
+(defcustom miro-theme-pair '(redshift-midnight redshift-dawn)
   "Preferred themes, dark first."
   :type '(list (symbol :tag "Dark") (symbol :tag "Light"))
   :group 'faces)
@@ -17,8 +18,11 @@
     (mapc #'disable-theme custom-enabled-themes)
     (load-theme next t)))
 
-(load-theme (car miro-theme-pair) t)
 (keymap-global-set "C-c t t" #'miro-toggle-theme)
+
+(use-package redshift-preview
+  :no-require t
+  :bind ("C-c t p" . redshift-preview))
 
 ;; Face heights are in tenths of a point. Keep the font across theme changes.
 (custom-set-faces
