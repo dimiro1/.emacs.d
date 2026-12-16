@@ -2,12 +2,6 @@
 
 ## Easy
 
-- [ ] Configure Magit’s built-in Ediff integration for side-by-side file
-  review in one frame. Start with the working copy versus the staged
-  version, like Fugitive’s `:Gdiffsplit`, and support comparing revisions.
-- [ ] Add a Magit and Ediff walkthrough to the README. Cover opening a
-  comparison, switching to side-by-side view, focusing the control panel,
-  moving between changes, resuming a session, and quitting.
 - [ ] Evaluate Evil mode for Vim-style editing in Emacs.
 
 ## Moderate
@@ -17,10 +11,12 @@
 
 ## Hard
 
-- [ ] Build a review module modeled on Neovim’s `config-review` workflow.
-  Support GitHub PRs and stacks in dedicated worktrees, browsing changed
-  files, resuming reviews, refreshing diffs, approving the reviewed version,
-  and cleaning up finished reviews.
+- [ ] Try a [standalone PR review](README.md#github-pr-reviews) on a real
+  multi-commit PR before adding stacks. Check the [review workflow](docs/review.md#implementation-and-verification).
+- [ ] Add [stack reviews](docs/review.md#stack-milestone) with one worktree
+  per stack and a local branch for each visited PR.
+- [ ] Explore [author mode](docs/review.md#deferred-work) for editing and
+  pushing changes to your own PRs while preserving the feature branch.
 - [ ] Add inline code explanations modeled on Neovim’s `:Annotate`.
   Let users choose Claude or Codex to explain a file, function, or region
   without editing the source. Show callers, callees, and entry points,

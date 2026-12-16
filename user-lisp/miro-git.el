@@ -6,6 +6,31 @@
   (diff-hl-draw-borders nil)
   (global-diff-hl-mode t))
 
+(use-package ediff
+  :defer t
+  :custom
+  (ediff-window-setup-function #'ediff-setup-windows-plain)
+  (ediff-split-window-function #'split-window-horizontally))
+
+(use-package miro-review
+  :bind ("C-c r" . miro-review)
+  :commands (miro-review-session miro-review-pr miro-review-resume
+             miro-review-diff miro-review-diff-since-refresh
+             miro-review-refresh miro-review-open miro-review-finish))
+
+(use-package miro-review-magit
+  :commands (miro-review-magit-insert miro-review-magit-gutter))
+
+(defun miro-git--review-gutter ()
+  "Only load review support for files in linked checkouts."
+  (when-let* ((file buffer-file-name)
+              (_ (not (file-remote-p file)))
+              (root (locate-dominating-file file ".git"))
+              (_ (file-regular-p (expand-file-name ".git" root))))
+    (miro-review-magit-gutter)))
+
+(add-hook 'diff-hl-mode-on-hook #'miro-git--review-gutter)
+
 (defvar magit-this-process)
 (defvar magit-inhibit-refresh)
 (defvar-local miro-git--last-head nil)
@@ -31,7 +56,8 @@
                   (diff-hl-magit-post-refresh))))))))))
 
 (use-package magit
-  :functions (magit-rev-parse-safe magit-refresh-buffer)
+  :functions (magit-rev-parse-safe magit-refresh-buffer
+              magit-add-section-hook magit-insert-status-headers)
   :bind ("C-x g" . magit-status)
   :custom
   ;; Highlight each hunk on first visit to keep large diffs quick to open.
@@ -40,6 +66,8 @@
   (magit-diff-specify-hunk-foreground nil)
   (magit-diff-use-indicator-faces t)
   :config
+  (magit-add-section-hook 'magit-status-sections-hook #'miro-review-magit-insert
+                          #'magit-insert-status-headers t)
   (add-hook 'magit-post-refresh-hook #'diff-hl-magit-post-refresh)
   ;; Repeating idle timers fire once per idle period.  A regular timer
   ;; keeps updating the view even while we read without pressing keys.

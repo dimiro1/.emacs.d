@@ -7,7 +7,7 @@
 
 ;;;; Repository and checkout operations
 
-(defun miro-worktree--root ()
+(defun miro-worktree-root ()
   "Return the current local Git root."
   (when (file-remote-p default-directory)
     (user-error "Worktree commands require a local checkout"))
@@ -61,7 +61,7 @@ With PROMPT, allow the user to edit the path."
 With BASE, create a new branch at that revision.  TRACK requests an
 upstream for a new branch based on a remote-tracking ref.  Without
 DIRECTORY, use a sibling of the primary checkout."
-  (let* ((default-directory (miro-worktree--root))
+  (let* ((default-directory (miro-worktree-root))
          (path (directory-file-name
                 (expand-file-name (or directory (miro-worktree--directory branch))))))
     (when (or (file-remote-p path) (file-exists-p path) (file-symlink-p path))
@@ -84,7 +84,7 @@ DIRECTORY, use a sibling of the primary checkout."
 
 ;;;; Starting revisions
 
-(defun miro-worktree--remote ()
+(defun miro-worktree-remote ()
   "Use Magit's primary remote or ask if several alternatives remain."
   (or (magit-primary-remote)
       (pcase (magit-list-remotes)
@@ -113,7 +113,7 @@ DIRECTORY, use a sibling of the primary checkout."
   "Choose the starting revision for BRANCH, fetching unless PROMPT is set."
   (if prompt
       (magit-read-starting-point "Create" branch (magit-main-branch))
-    (if-let* ((remote (miro-worktree--remote)))
+    (if-let* ((remote (miro-worktree-remote)))
         (miro-worktree--fetch-base remote)
       (or (magit-main-branch) (magit-read-starting-point "Create" branch)))))
 
@@ -121,7 +121,7 @@ DIRECTORY, use a sibling of the primary checkout."
   "Create and visit a new branch from the latest default branch.
 With prefix CUSTOM, choose a local revision and directory instead."
   (interactive "P")
-  (let* ((default-directory (miro-worktree--root))
+  (let* ((default-directory (miro-worktree-root))
          (branch (read-string "New branch: ")))
     (miro-worktree--check-branch branch)
     (miro-worktree-visit
@@ -146,7 +146,7 @@ With CUSTOM, ask for the directory of a new checkout."
   "Visit or check out an existing local or remote-tracking branch.
 With prefix CUSTOM, choose the directory for a new checkout."
   (interactive "P")
-  (let* ((default-directory (miro-worktree--root))
+  (let* ((default-directory (miro-worktree-root))
          (refs (append (magit-list-local-branch-names)
                        (seq-remove (lambda (ref) (string-suffix-p "/HEAD" ref))
                                    (magit-list-remote-branch-names))))
@@ -281,7 +281,7 @@ Call UPDATE with each result and stop outstanding queries on exit."
   "Read a checkout from ENTRIES with PROMPT and live statistics."
   (let* ((choices (or (miro-worktree--choices entries)
                       (user-error "No worktrees available")))
-         (root (miro-worktree--root))
+         (root (miro-worktree-root))
          (base (or (magit-main-branch)
                    (when-let* ((remote (magit-primary-remote))) (magit-main-branch remote))))
          (branch-width (cl-loop for (key . _) in choices
@@ -306,7 +306,7 @@ Call UPDATE with each result and stop outstanding queries on exit."
 (defun miro-worktree-switch ()
   "Select an existing worktree and open its project dispatch menu."
   (interactive)
-  (let ((default-directory (miro-worktree--root)))
+  (let ((default-directory (miro-worktree-root)))
     (miro-worktree-visit
      (car (miro-worktree--read "Switch worktree: " (magit-list-worktrees))))))
 
@@ -379,30 +379,55 @@ Call UPDATE with each result and stop outstanding queries on exit."
                     (miro-worktree--records "ls-files" "-z" "--modified"
                                             "--others" "--exclude-standard"))))))
 
-(defun miro-worktree--confirm (path force)
+(defun miro-worktree-check-clean (path)
+  "Require a clean checkout and saved file buffers under PATH."
+  (dolist (buffer (buffer-list))
+    (with-current-buffer buffer
+      (when (and buffer-file-name (buffer-modified-p)
+                 (miro-worktree--inside-p buffer-file-name path))
+        (user-error "Save or discard changes in %s first" (buffer-name)))))
+  (when (miro-worktree--changes path)
+    (user-error "Uncommitted changes in %s" path)))
+
+(defun miro-worktree--confirm (path force &optional branch)
   "Confirm removing PATH and return the changes approved for discard.
-Require FORCE to allow discarding any changes."
+Require FORCE to allow discarding changes.  Mention deletion of BRANCH."
   (let ((dirty (miro-worktree--changes path))
         (use-short-answers nil))
     (when (and dirty (not force))
       (user-error "Uncommitted changes in %s, use C-u to discard them" path))
     (miro-worktree--buffers path)
     (miro-worktree--confirm-external path)
-    (unless (if dirty
-                (yes-or-no-p (format "Remove %s and discard uncommitted changes? " path))
-              (y-or-n-p (format "Remove worktree %s and keep its branch? " path)))
+    (unless (cond
+             (branch
+              (yes-or-no-p
+               (format "Remove %s (including ignored files)%s and delete branch %s? "
+                       path (if dirty ", discard uncommitted changes" "") branch)))
+             (dirty
+              (yes-or-no-p (format "Remove %s and discard uncommitted changes? " path)))
+             (t (y-or-n-p (format "Remove worktree %s and keep its branch? " path))))
       (user-error "Worktree kept"))
     dirty))
 
-(defun miro-worktree--remove (entry force)
-  "Confirm and remove the linked checkout ENTRY, preserving its branch.
-FORCE permits explicitly confirmed removal of dirty worktrees."
+(defun miro-worktree--delete-branch (branch head)
+  "Delete BRANCH only while unused and still pointing at HEAD."
+  (when (or (member branch (mapcar #'caddr (magit-list-worktrees)))
+            (not (magit-git-success "update-ref" "--no-deref" "-d"
+                                    (concat "refs/heads/" branch) head)))
+    (user-error "Worktree removed, could not safely delete branch %s" branch)))
+
+(defun miro-worktree-remove-entry (entry force &optional delete-branch)
+  "Confirm and remove the linked checkout ENTRY.
+FORCE permits explicitly confirmed removal of dirty worktrees.
+With DELETE-BRANCH, also remove the checked-out branch after success.
+Return the primary path if the current worktree was removed."
   (let* ((path (car entry))
+         (branch (and delete-branch (nth 2 entry)))
          (primary (miro-worktree--primary))
-         (current (file-equal-p path (miro-worktree--root))))
+         (current (file-equal-p path (miro-worktree-root))))
     (when (or (file-equal-p path primary) (nth 5 entry))
       (user-error "Cannot remove the primary or a locked worktree"))
-    (let* ((discard (miro-worktree--confirm path force))
+    (let* ((discard (miro-worktree--confirm path force branch))
            (buffers (miro-worktree--buffers path)))
       (let ((default-directory primary))
         (unless (member entry (cdr (magit-list-worktrees)))
@@ -416,13 +441,19 @@ FORCE permits explicitly confirmed removal of dirty worktrees."
       (dolist (buffer buffers)
         (when (and (buffer-live-p buffer) (not (buffer-modified-p buffer)))
           (kill-buffer buffer)))
-      (when current (miro-worktree-visit primary)))))
+      (let ((default-directory primary))
+        (when branch (miro-worktree--delete-branch branch (nth 1 entry)))
+        (and current primary)))))
+
+(defun miro-worktree--remove (entry force)
+  (when-let* ((primary (miro-worktree-remove-entry entry force)))
+    (miro-worktree-visit primary)))
 
 (defun miro-worktree-remove (&optional force)
   "Remove a linked worktree, keeping its branch.
 With prefix FORCE, allow discarding confirmed Git changes."
   (interactive "P")
-  (miro-worktree--root)
+  (miro-worktree-root)
   (miro-worktree--remove
    (miro-worktree--read "Remove worktree: " (cdr (magit-list-worktrees))) force))
 

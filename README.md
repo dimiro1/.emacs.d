@@ -58,6 +58,7 @@ and jump to a file's diff.
 
 | Key in a Magit diff | Action |
 | --- | --- |
+| `j` | Jump between a file in the summary and its diff |
 | `TAB` | Expand or collapse the file or hunk at point |
 | `n` / `p` | Move to the next or previous section |
 | `M-n` / `M-p` | Move between files from a file heading, or between hunks within a file |
@@ -81,7 +82,75 @@ before deciding which changes to keep.
 
 `diff-hl` shows uncommitted changes against HEAD in the fringe or terminal
 margin. Use `C-x v [` and `C-x v ]` to visit hunks. When an agent commits,
-review the commit from Magit's log. The gutter is for the current working tree.
+review the commit from Magit's log. In a PR review checkout the gutter uses
+the PR's merge base instead.
+
+### Reviewing commits and pull requests
+
+From `C-x g`, press `l l` for the current branch's log and `RET` on a
+commit to see what it changed. To compare a branch manually, check it out
+and press `d r` in Magit status. Enter `origin/main...HEAD` if the PR targets
+`main` on `origin`. The three dots start the diff at the common ancestor.
+For a stacked PR, use the branch it targets in place of `origin/main`.
+
+Use `M-g i` to find a changed file, then `j` to jump between the summary
+and the patch. Press `C-j` to explore the working copy with project tools
+or `RET` to visit the version in the diff. Local edits show up separately
+in `C-x g`. Press `?` in Magit to explore the available commands.
+
+### Comparing a file side by side
+
+In a commit or range diff, put point on a modified file or hunk and press
+`e` (equivalent to `E E`). Ediff shows the earlier version on the left and
+the later version on the right. For a new or deleted file, use `RET` to read
+the available version. Magit may ask for another file if one side is missing.
+
+For local changes, start from Magit status and choose a comparison.
+
+| Key | Left | Right |
+| --- | --- | --- |
+| `E u` | Index (staged version) | Working copy |
+| `E i` | HEAD | Index |
+| `E w` | HEAD | Working copy |
+
+Use the **Ediff Control Panel** below the two files. If focus is in a
+file, press `C-x o` until you reach the panel. Press `n` and `p` to move
+between differences, `|` to switch the split direction, and `q` to quit
+and restore the Magit windows. To pause, press `z`. Resume with
+`M-x ediff-show-registry` and `RET` on the session.
+
+## GitHub PR reviews
+
+Install GitHub CLI and sign in with `gh auth login`. In a local checkout,
+press `C-c r p` and enter a PR number or paste its GitHub URL. Numbers use
+Magit's primary remote. A URL must match a configured remote.
+
+Emacs fetches the PR in the background. For PR #42 in `api`, it creates
+`api.review-pr-42/` on a local branch named `review-pr-42` and opens the full
+diff in Magit. Use `M-g i` to find a file, `e` to compare revisions and
+`C-j` to explore source. The gutter includes both PR and local changes.
+`C-x g` shows local changes separately. Press `RET` on the review section
+to return to the saved diff.
+
+| Key | Action |
+| --- | --- |
+| `C-c r p` | Start or reopen a PR |
+| `C-c r r` | Resume a saved review in this repository, even offline |
+| `C-c r d` | Show the full PR diff |
+| `C-c r f` | Refresh the current review from GitHub |
+| `C-c r i` | Compare the previous and current PR heads after a refresh |
+| `C-c r o` | Open GitHub to comment, request changes or approve |
+| `C-c r x` | Finish and remove the local review after confirmation |
+
+Switch projects to pause. Refresh requires a clean checkout and saved
+buffers. It keeps two snapshots. After a rebase, the incremental comparison
+can include upstream changes, so check the full diff.
+
+Use **Finish** for reviews. It removes the worktree, review branch and
+saved revisions, including ignored files in the checkout. General worktree
+removal leaves branches and review references behind. To discard local
+changes or unexpected commits, use `C-u M-x miro-review-finish` and confirm.
+Save or discard unsaved buffer edits first.
 
 ## Git worktrees
 
@@ -183,6 +252,7 @@ listener changes before confirmation, run the command again.
 | --- | --- |
 | `C-x p` | Project commands |
 | `C-c w` | Git worktrees |
+| `C-c r` | GitHub PR reviews |
 | `C-x b` / `M-y` | Switch buffers / browse the kill ring |
 | `C-s` / `M-s l` | Incremental search / search buffer lines |
 | `C-:` / `C-;` | Jump to visible text across windows with Avy |
@@ -218,6 +288,10 @@ a newline. Pause on a prefix to see available commands with Which Key.
 | [miro-js-ts](user-lisp/miro-js-ts.el) | JS/TS language server and optional formatting |
 | [miro-git](user-lisp/miro-git.el) | Magit refresh, diff highlighting and gutter indicators |
 | [miro-worktree](user-lisp/miro-worktree.el) | Worktree picker, creation, checkout and removal |
+| [miro-review](user-lisp/miro-review.el) | PR commands, sessions and [review design](docs/review.md) |
+| [miro-review-github](user-lisp/miro-review-github.el) | Remote selection and GitHub requests |
+| [miro-review-git](user-lisp/miro-review-git.el) | Review snapshots and Git operations |
+| [miro-review-magit](user-lisp/miro-review-magit.el) | Review status, diffs and gutters |
 
 Each module provides a feature matching its filename, such as `miro-git`.
 Use `miro-` for commands, options and shared functions such as
