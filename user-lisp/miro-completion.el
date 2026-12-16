@@ -26,6 +26,12 @@
          ("M-s l" . consult-line)
          ("M-s r" . consult-ripgrep)))
 
+(use-package xref
+  :defer t
+  :custom
+  (xref-show-xrefs-function #'consult-xref)
+  (xref-show-definitions-function #'consult-xref))
+
 (use-package avy
   :bind (("C-:" . avy-goto-char-timer)
          ("C-;" . avy-goto-char-timer))
