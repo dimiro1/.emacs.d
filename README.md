@@ -26,12 +26,27 @@ terminal emulator's font.
 On macOS, graphical and daemon sessions import PATH, MANPATH and SDKROOT from
 the shell. Restart an existing daemon after changing the configuration.
 
-## Redshift themes
+## Themes
 
 Emacs starts with Redshift Midnight. Use `C-c t t` to toggle between
 Midnight and Dawn, or customize `miro-theme-pair` to choose another pair.
 `C-c t s` previews installed themes through Consult, including Redshift,
 Paper, Daylight and the Ef themes. Press `RET` to keep one or `C-g` to cancel.
+
+### MiniScheme
+
+Use `C-c t s` to try `minischeme-dark` or `minischeme-light`. Both use the
+original [MiniScheme v0.19.0 palettes](https://github.com/nvim-mini/mini.nvim/blob/v0.19.0/colors/minischeme.lua),
+including the muted line numbers, with Modus providing Emacs package faces.
+Local blue tints distinguish text selections, selected Magit entries and
+the current completion candidate from the current line.
+The startup theme and `C-c t t` pair stay unchanged.
+
+While MiniScheme is active, extra Tree-sitter rules in Go, Python, JavaScript,
+TypeScript and TSX distinguish imports, returns and parameters. Switching
+away or canceling a preview removes the rules.
+
+### Redshift
 
 Edit [redshift-palettes.json](themes/redshift-palettes.json) to change colors.
 The `dark` and `light` sections supply shared colors. A named variant can
