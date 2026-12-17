@@ -24,9 +24,9 @@ Start Emacs graphically or with `emacs -nw`. For a persistent session, run
 
 Graphical frames use IosevkaMiro Regular at 15 pt. On a new machine, install
 the [Normal width fonts](fonts/IosevkaMiro/Normal/) before starting Emacs.
-On macOS, copy the TTF files into `~/Library/Fonts/`. The
-[font directory](fonts/IosevkaMiro/) also includes the Extended width,
-the custom build plan and the SIL Open Font License.
+On macOS, copy the TTF files into `~/Library/Fonts/`. See the
+[IosevkaMiro build instructions](fonts/IosevkaMiro/README.md) to rebuild
+both widths from the saved plan.
 Terminal sessions use the terminal emulator's font.
 
 On macOS, graphical and daemon sessions import PATH, MANPATH and SDKROOT from
