@@ -13,9 +13,13 @@
           (mapc #'disable-theme custom-enabled-themes)
           (load-theme name t)
           (should (equal custom-enabled-themes (list name)))
-          (should (equal (alist-get 'canvas palette)
-                         (modus-themes-retrieve-palette-value
-                          'bg-main (modus-themes-get-theme-palette name t t))))
+          (let ((roles (modus-themes-get-theme-palette name t t)))
+            (should (equal (alist-get 'canvas palette)
+                           (modus-themes-retrieve-palette-value 'bg-main roles)))
+            (should (eq (modus-themes-retrieve-palette-value 'fg-region roles) 'unspecified))
+            (dolist (role '(bg-region bg-hover-secondary bg-completion))
+              (should (equal (modus-themes-retrieve-palette-value role roles)
+                             (alist-get 'selection palette)))))
           (should (equal (face-attribute 'redshift-annotation :foreground)
                          (alist-get 'annotation palette)))
           (should (eq (face-attribute 'font-lock-function-name-face :weight) 'bold))
@@ -67,3 +71,10 @@
   (let ((colors '((canvas . "#ffffff") (sample . "#888888"))))
     (redshift-check--contrast 'sample colors 'sample 'canvas 3.0)
     (should-error (redshift-check--contrast 'sample colors 'sample 'canvas 4.5))))
+
+(ert-deftest redshift-selection-stands-out-on-editor-surfaces ()
+  ;; A selection can pass every text check yet disappear on the current line.
+  (pcase-dolist (`(,name . ,palette) (redshift-read-palettes))
+    (redshift-check--contrast name palette 'selection 'canvas 1.25)
+    (redshift-check--contrast name palette 'selection 'cursorline 1.18)
+    (redshift-check--contrast name palette 'selection 'panel 1.10)))

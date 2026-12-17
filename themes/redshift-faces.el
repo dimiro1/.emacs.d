@@ -32,10 +32,11 @@ Reload the current theme after changing this option."
 ;; Each row maps one JSON color to the Modus roles that use it.
 (defconst redshift--modus-roles
   '((canvas bg-main fringe bg-line-number-inactive)
-    (cursorline bg-hl-line bg-inactive bg-hover-secondary bg-line-number-active bg-diff-context)
+    (cursorline bg-hl-line bg-inactive bg-line-number-active bg-diff-context)
     (panel bg-dim bg-active bg-popup bg-mode-line-active bg-mode-line-inactive
            border-mode-line-active border-mode-line-inactive bg-paren-expression)
-    (selection bg-region bg-completion bg-hover bg-search-lazy bg-search-static)
+    ;; Magit uses bg-hover-secondary for selected commits, files and hunks.
+    (selection bg-region bg-completion bg-hover bg-hover-secondary bg-search-lazy bg-search-static)
     (guide border)
     (fill cursor bg-search-current bg-search-replace)
     (fill_ink fg-search-current fg-search-replace)
@@ -73,8 +74,10 @@ Reload the current theme after changing this option."
 
 (defun redshift--modus-palette (colors)
   "Translate COLORS into the two-element lists expected by Modus."
-  (cl-loop for (role . targets) in redshift--modus-roles
-           append (mapcar (lambda (target) (list target (alist-get role colors))) targets)))
+  ;; Let the underlying syntax faces supply the selected text's foreground.
+  (cons '(fg-region unspecified)
+        (cl-loop for (role . targets) in redshift--modus-roles
+                 append (mapcar (lambda (target) (list target (alist-get role colors))) targets))))
 
 ;; Eglot applies modifier faces on top of the token type.  Give modifiers
 ;; only their own attributes so a definition retains its type's color.
@@ -154,8 +157,9 @@ Reload the current theme after changing this option."
          ;; Modus evaluates these forms before its defaults, giving our
          ;; definitions priority when Emacs enables the theme.
          (redshift--faces
-          (mapcar (lambda (entry) (list 'quote (redshift--face-spec colors entry)))
-                  redshift--token-faces)))
+          (cons '`(eglot-highlight-symbol-face ((t :background ,bg-region :underline ,fg-dim)))
+                (mapcar (lambda (entry) (list 'quote (redshift--face-spec colors entry)))
+                        redshift--token-faces))))
     (set overrides (redshift--modus-palette colors))
     (modus-themes-theme theme 'redshift description mode core nil overrides 'redshift--faces)))
 
