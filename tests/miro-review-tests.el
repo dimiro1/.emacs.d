@@ -2,6 +2,69 @@
 
 (require 'miro-review-test-helpers (locate-user-emacs-file "tests/miro-review-test-helpers"))
 
+(ert-deftest miro-review-hook-registration-preserves-other-settings ()
+  (ert-with-temp-directory dir
+    (let ((process-environment (copy-sequence process-environment))
+          (existing "{\"note\":\"café — 東京\",\"enabled\":false,\"hooks\":{\"UserPromptSubmit\":[{\"hooks\":[{\"type\":\"command\",\"command\":\"other\"}]}]}}"))
+      (setenv "CODEX_HOME" dir)
+      (setenv "CLAUDE_CONFIG_DIR" dir)
+      (dolist (client '("codex" "claude"))
+        (let ((file (miro-review-hooks--settings client)))
+          (write-region existing nil file nil 'silent)
+          (unwind-protect
+              (progn
+                (miro-review-hooks-install client)
+                (miro-review-hooks-install client)
+                (let ((groups (miro-review-hooks--groups (miro-review-hooks--read file))))
+                  (should (= (length groups) 2))
+                  (should (miro-review-hooks--registered-p groups (miro-review-hooks--command client))))
+                (miro-review-hooks-remove client)
+                (miro-review-hooks-remove client)
+                (should (equal (decode-coding-string (json-serialize (miro-review-hooks--read file)) 'utf-8)
+                               existing)))
+            (when-let* ((buf (find-buffer-visiting file))) (kill-buffer buf))))))))
+
+(ert-deftest miro-review-hook-settings-preserve-a-concurrent-client-write ()
+  (ert-with-temp-directory dir
+    (let ((process-environment (copy-sequence process-environment))
+          (file (expand-file-name "settings.json" dir)))
+      (setenv "CLAUDE_CONFIG_DIR" dir)
+      (dolist (install '(t nil))
+        (write-region "{}" nil file nil 'silent)
+        (unless install (miro-review-hooks-install "claude"))
+        (let* ((buffer (find-file-noselect file))
+               (concurrent (miro-review-hooks--read file)))
+          (puthash "concurrentSetting" t concurrent)
+          (unwind-protect
+              (with-current-buffer buffer
+                (add-hook 'before-save-hook
+                          (lambda () (write-region (json-serialize concurrent) nil file nil 'silent))
+                          nil t)
+                (should-error (miro-review-hooks--update "claude" install) :type 'user-error)
+                (should (equal (json-serialize (miro-review-hooks--read file))
+                               (json-serialize concurrent))))
+            (kill-buffer buffer)))))))
+
+(ert-deftest miro-review-hook-installs-into-the-version-visited ()
+  (ert-with-temp-directory dir
+    (let* ((process-environment (copy-sequence process-environment))
+           (file (expand-file-name "hooks.json" dir))
+           (visit (symbol-function 'find-file-noselect)))
+      (setenv "CODEX_HOME" dir)
+      ;; Another writer creates the settings just before Emacs first visits.
+      (cl-letf (((symbol-function 'find-file-noselect)
+                 (lambda (path &rest args)
+                   (when (equal path file)
+                     (write-region "{\"concurrentSetting\":true}" nil file nil 'silent))
+                   (apply visit path args))))
+        (miro-review-hooks-install "codex"))
+      (unwind-protect
+          (let ((data (miro-review-hooks--read file)))
+            (should (gethash "concurrentSetting" data))
+            (should (miro-review-hooks--registered-p (miro-review-hooks--groups data)
+                                                     (miro-review-hooks--command "codex"))))
+        (kill-buffer (find-buffer-visiting file))))))
+
 (ert-deftest miro-review-resolves-remotes-and-rejects-unrelated-urls ()
   (miro-test-with-repository
     (miro-worktree--git "remote" "add" "origin" "git@github.com:alice/API.git")
@@ -85,6 +148,43 @@
           (miro-review-test-assert-diff root base head)
           (with-current-buffer (window-buffer)
             (should (equal saved (miro-review-session)))))))))
+
+(ert-deftest miro-review-finish-stops-selected-processes-and-rescans ()
+  (miro-review-test-with-remote
+    (miro-review-test-start)
+    (let* ((default-directory root)
+           (agent (list 42 "codex" root 1234))
+           (shell (list 43 "zsh" root 5678))
+           (running (list agent shell))
+           (actions '(?\r ?s ?l))
+           signals)
+      (cl-letf (((symbol-function 'miro-worktree--external)
+                 (lambda (path &optional pid)
+                   (should (equal path root))
+                   (if pid (list (assq pid running)) running)))
+                ((symbol-function 'read-char-choice)
+                 (lambda (prompt _)
+                   (should (string-match-p "zsh (PID 43)" prompt))
+                   (should (eq (not (null (string-match-p "codex (PID 42)" prompt)))
+                               (null signals)))
+                   (pop actions)))
+                ((symbol-function 'miro-worktree--select-processes) (lambda (_ _) (list agent)))
+                ((symbol-function 'y-or-n-p) (lambda (_) t))
+                ((symbol-function 'signal-process)
+                 (lambda (pid sig &optional remote)
+                   (should-not remote)
+                   (push (list pid sig) signals)
+                   (setq running (assq-delete-all pid running))
+                   0))
+                ((symbol-function 'yes-or-no-p)
+                 (lambda (prompt) (should (string-match-p "Remove " prompt)) nil)))
+        (should-error (miro-review-finish t) :type 'user-error)
+        (should-not signals)
+        ;; Stop the agent, leave the shell running, decline final deletion.
+        (should-error (miro-review-finish) :type 'user-error)
+        (should (equal signals '((42 SIGTERM))))
+        (should-not actions)
+        (should (file-directory-p root))))))
 
 (ert-deftest miro-review-finish-removes-checkout-branch-and-pins ()
   (miro-review-test-with-remote

@@ -143,6 +143,7 @@ to return to the saved diff.
 | `C-c r d` | Show the full PR diff |
 | `C-c r f` | Refresh the current review from GitHub |
 | `C-c r i` | Compare the previous and current PR heads after a refresh |
+| `C-c r a` | Install, inspect or preview [experimental agent review notices](docs/review.md#agent-review-notices) |
 | `C-c r o` | Open GitHub to comment, request changes or approve |
 | `C-c r x` | Finish and remove the local review after confirmation |
 

@@ -134,11 +134,58 @@ primary checkout preserves the previous head after a force push.
   the reported worktree and pending file. Check its branch and head against
   Git before using it to recover the session.
 
+## Agent review notices
+
+`C-c r a` opens the experimental agent hooks menu from any checkout.
+Press `i` and choose `codex` or `claude` to register the shared Python 3
+helper in that client's user settings. Press `s` to see the settings paths
+and registration status, or `r` to remove a registration. In Codex,
+review and trust the command with `/hooks`. See the
+[Codex hook reference](https://developers.openai.com/codex/hooks/) and
+[Claude Code hook reference](https://code.claude.com/docs/en/hooks#userpromptsubmit).
+
+1. Start the agent in a review worktree. On the first submitted prompt,
+   the hook supplies the verified PR URL, local branch, HEAD and a
+   `git diff --no-relative <merge-base>..<head>` command for the same range shown in Magit.
+2. Submit another prompt in the same session. The hook stays silent.
+3. Switch PRs in Emacs with `C-c r n` or `C-c r j`. On the next prompt
+   the hook reports the previous and current PR and the new range. A
+   refresh that changes either end of the range also triggers one notice.
+
+If you switch branches manually, detach HEAD or make a local commit, the
+next prompt in a session that saw this review gets one pause notice with
+the actual checkout and HEAD. The old PR range is omitted. When the checkout
+matches again, the next prompt receives the verified context, even for the
+same PR and range. A session starting in a paused review stays quiet
+until the checkout matches. Missing metadata also produces no hook output.
+
+An in-progress turn gets no notification at switch time.
+`C-c r a p` previews the checkout and review status without consuming a notice.
+The helper remembers its last emitted worktree, PR and range per client
+and session in `$XDG_CACHE_HOME/miro-review/prompt-context.sqlite3`
+(default `~/.cache/miro-review/`). It records no prompt text. A new
+session gets its own first notice.
+
+To undo the experiment, use `C-c r a r` once for each registered client
+before reverting the Emacs changes. The client registrations live outside
+this repository.
+
 ## Finish
 
 Ordinary finish confirms removal of the review worktree and only the
 branches and snapshot references created for that session. For a stack,
 this includes every visited PR. Finishing never changes anything on GitHub.
+
+If external processes are using the review directory, `C-c r x` lists
+their names, PIDs and working directories. Press `RET` or `k` to keep
+the worktree, `l` to leave the processes running and continue to the
+removal confirmation, or `s` to choose processes. Move with the arrow
+keys or `C-n` and `C-p`. Press `RET` or `SPC` on a row to move it
+between **Available** and **Selected to stop**. Typing does not filter the list.
+Choose **Stop selected** to review the marked processes. Confirming
+sends SIGTERM immediately, even if you later cancel worktree removal.
+Emacs checks each process's identity and directory again before signaling
+it, then shows any processes still using the worktree.
 
 Reuse [worktree removal safeguards](../README.md#git-worktrees). Block
 ordinary cleanup on staged, unstaged or untracked changes and unexpected

@@ -22,10 +22,11 @@
           (when records (push (match-string 2) (cdar records)))))
       records)))
 
-(defun miro-processes-working-directories ()
-  "Return (PID DIRECTORY) pairs for this user's local processes."
+(defun miro-processes-working-directories (&optional pid)
+  "Return (PID DIRECTORY) pairs for this user's processes, optionally just PID."
   (let ((default-directory "/"))
-    (miro-processes--lsof "-u" (number-to-string (user-uid)) "-d" "cwd")))
+    (apply #'miro-processes--lsof "-u" (number-to-string (user-uid)) "-d" "cwd"
+           (when pid (list "-p" (number-to-string pid))))))
 
 (defun miro-processes--ports (addresses)
   "Collect distinct TCP ports from IPv4 and IPv6 ADDRESSES."

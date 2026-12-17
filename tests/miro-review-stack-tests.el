@@ -36,6 +36,114 @@
   (with-current-buffer (window-buffer)
     (should (equal (plist-get (miro-review-session) :stack) 42))))
 
+(defun miro-stack-test-prompt (client cwd &optional session)
+  "Submit a hook event and return the model-visible notice, if any."
+  (with-temp-buffer
+    (insert (json-serialize (list :hook_event_name "UserPromptSubmit" :cwd cwd
+                                  :session_id (or session "one") :prompt "Review this")))
+    (should (zerop (call-process-region (point-min) (point-max) "python3" t t nil
+                                        "-I" (miro-review-hooks--script) client)))
+    (unless (zerop (buffer-size))
+      (goto-char (point-min))
+      (let ((output (gethash "hookSpecificOutput" (json-parse-buffer))))
+        (should (equal "UserPromptSubmit" (gethash "hookEventName" output)))
+        (gethash "additionalContext" output)))))
+
+(ert-deftest miro-review-agent-resolves-git-from-prompt-and-diffs-the-whole-tree ()
+  (miro-review-test-with-remote
+    (miro-review-test-start)
+    (setenv "XDG_CACHE_HOME" parent)
+    (let* ((subdir (expand-file-name "src/" root))
+           (review-dir (magit-git-string "-C" root "rev-parse" "--absolute-git-dir")))
+      (make-directory subdir)
+      (miro-worktree--git "-C" root "config" "diff.relative" "true")
+      (let ((process-environment (copy-sequence process-environment)))
+        (setenv "GIT_DIR" review-dir)
+        (setenv "GIT_WORK_TREE" root)
+        (should-not (miro-stack-test-prompt "codex" main)))
+      (let* ((default-directory subdir)
+             (notice (let ((process-environment (copy-sequence process-environment)))
+                       (setenv "GIT_DIR" (expand-file-name ".git" main))
+                       (setenv "GIT_COMMON_DIR" (expand-file-name ".git" source))
+                       (setenv "GIT_WORK_TREE" main)
+                       (miro-stack-test-prompt "codex" subdir)))
+             (command (car (last (split-string notice "\n")))))
+        (should (string-prefix-p "Review changes locally: git diff " command))
+        (should-not (magit-git-string "diff" (concat base ".." head)))
+        (should (string-search "file.txt" (apply #'magit-git-string
+                                                 (split-string (string-remove-prefix
+                                                                "Review changes locally: git " command)))))))))
+
+(ert-deftest miro-review-agent-emits-a-notice-only-after-commit ()
+  (skip-unless (sqlite-available-p))
+  (miro-review-test-with-remote
+    (miro-review-test-start)
+    (setenv "XDG_CACHE_HOME" parent)
+    (should (miro-stack-test-prompt "claude" root "seed"))
+    (let ((db (sqlite-open (expand-file-name "miro-review/prompt-context.sqlite3" parent))))
+      (unwind-protect
+          (progn
+            ;; A reader allows BEGIN IMMEDIATE and the insert, but blocks COMMIT.
+            (sqlite-execute db "BEGIN")
+            (sqlite-select db "SELECT * FROM notices")
+            (should-not (miro-stack-test-prompt "claude" root)))
+        (sqlite-close db)))
+    (should (miro-stack-test-prompt "claude" root))
+    (should-not (miro-stack-test-prompt "claude" root))))
+
+(ert-deftest miro-stack-agent-context-follows-verified-snapshot-once-per-session ()
+  (miro-stack-test-with-remote
+    (setenv "XDG_CACHE_HOME" parent)
+    (miro-stack-test-start)
+    (let ((default-directory stack)
+          (first-notice (format (concat "Current Emacs review: https://github.com/team/api/pull/42\n"
+                                        "Local branch: review-stack-42-pr-42\nHEAD: %s\n"
+                                        "Review changes locally: git diff --no-relative %s..%s")
+                                head base head)))
+      (should-not (miro-stack-test-prompt "codex" main))
+      (should (equal first-notice (miro-review-hooks-preview)))
+      (dolist (client '("codex" "claude"))
+        (should (equal first-notice (miro-stack-test-prompt client stack)))
+        (should-not (miro-stack-test-prompt client stack)))
+      (should (equal first-notice (miro-stack-test-prompt "codex" stack "two")))
+      ;; A different branch at exactly the same commit still pauses the review.
+      (miro-worktree--git "switch" "-c" "local-experiment")
+      (dolist (client '("codex" "claude"))
+        (let ((notice (miro-stack-test-prompt client stack)))
+          (should (string-search "previous range for https://github.com/team/api/pull/42" notice))
+          (should (string-suffix-p (concat "Local branch: local-experiment\nHEAD: " head) notice))
+          (should-not (string-search "git diff" notice)))
+        (should-not (miro-stack-test-prompt client stack))
+        (should-not (miro-stack-test-prompt client stack "new")))
+      (miro-worktree--git "switch" "--detach" "HEAD")
+      (should (string-search (concat "Detached HEAD\nHEAD: " head)
+                             (miro-stack-test-prompt "codex" stack "two")))
+      (should-not (miro-stack-test-prompt "codex" stack "three"))
+      (miro-worktree--git "switch" "review-stack-42-pr-42")
+      (dolist (client '("codex" "claude"))
+        (let ((notice (miro-stack-test-prompt client stack)))
+          (should (string-prefix-p "Emacs review resumed:" notice))
+          (should (string-suffix-p (concat "git diff --no-relative " base ".." head) notice)))
+        (should-not (miro-stack-test-prompt client stack)))
+      (miro-worktree--git "commit" "--allow-empty" "-qm" "local experiment")
+      (let ((notice (miro-stack-test-prompt "codex" stack)))
+        (should (string-prefix-p "Emacs review paused." notice))
+        (should (string-suffix-p (concat "Local branch: review-stack-42-pr-42\nHEAD: "
+                                         (magit-rev-parse "HEAD")) notice)))
+      (should-not (miro-stack-test-prompt "codex" stack "three"))
+      (miro-worktree--git "reset" "--keep" head)
+      (should (equal first-notice (miro-stack-test-prompt "codex" stack "three")))
+      (miro-review-stack-next)
+      (miro-review-test-wait)
+      (dolist (client '("codex" "claude"))
+        (let ((notice (miro-stack-test-prompt client stack)))
+          (should (string-match-p "pull/42 to https://github.com/team/api/pull/43" notice))
+          (should (string-search (concat "Local branch: review-stack-42-pr-43\nHEAD: " tip) notice))
+          (should (string-suffix-p (concat "git diff --no-relative " head ".." tip) notice))
+          (should-not (miro-stack-test-prompt client stack))))
+      (miro-review-stack-previous)
+      (should (string-suffix-p (concat base ".." head) (miro-stack-test-prompt "codex" stack))))))
+
 (ert-deftest miro-stack-navigates-in-place-with-magit-and-live-files ()
   (miro-stack-test-with-remote
     (miro-review-stack "42")

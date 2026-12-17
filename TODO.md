@@ -8,10 +8,8 @@
 
 - [ ] Add a command to review and clean up obsolete local branches after
   their worktrees have been removed.
-- [ ] Explore opt-in `UserPromptSubmit` hooks for [Codex](https://developers.openai.com/codex/hooks/)
-  and [Claude Code](https://code.claude.com/docs/en/hooks#userpromptsubmit).
-  Read the worktree's `miro-review.json` and verify the branch and HEAD
-  before supplying the current PR and diff range with the next prompt.
+- [ ] Try the [agent review notices](docs/review.md#agent-review-notices) during a real
+  stack review in Codex and Claude Code.
 
 ## Hard
 

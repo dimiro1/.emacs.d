@@ -3,6 +3,7 @@
 (require 'miro-review-stack)
 (require 'miro-review-git)
 (require 'miro-review-magit)
+(require 'miro-review-hooks)
 (require 'transient)
 
 ;;;; Session metadata
@@ -446,7 +447,8 @@
   [["Review"
     ("p" "Pull request" miro-review-pr)
     ("s" "Stack" miro-review-stack)
-    ("r" "Resume" miro-review-resume)]
+    ("r" "Resume" miro-review-resume)
+    ("a" "Agent hooks" miro-review-hooks)]
    ["Stack" :if (lambda () (plist-get (miro-review-session) :stack))
     ("n" "Next" miro-review-stack-next)
     ("b" "Previous" miro-review-stack-previous)

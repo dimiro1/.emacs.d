@@ -4,6 +4,7 @@
 (require 'project)
 (require 'miro-processes)
 (require 'miro-utils)
+(require 'vertico)
 
 ;;;; Repository and checkout operations
 
@@ -352,7 +353,8 @@ Call UPDATE with each result and stop outstanding queries on exit."
 (defun miro-worktree--inside-p (path root)
   "Whether local PATH is ROOT or a descendant of ROOT."
   (and path (not (file-remote-p path))
-       (or (string-prefix-p root (file-name-as-directory (expand-file-name path)))
+       (or (string-prefix-p (file-name-as-directory (expand-file-name root))
+                            (file-name-as-directory (expand-file-name path)))
            (file-in-directory-p path root))))
 
 (defun miro-worktree--check-buffer ()
@@ -376,21 +378,131 @@ Call UPDATE with each result and stop outstanding queries on exit."
                              'comint-mode 'eshell-mode)))))
    (buffer-list)))
 
-(defun miro-worktree--external (root)
-  "List other processes with working directories under ROOT."
-  (let ((owned (cons (emacs-pid) (mapcar #'process-id (process-list)))))
-    (cl-loop for (pid dir) in (miro-processes-working-directories)
-             when (and (not (memq pid owned)) (miro-worktree--inside-p dir root))
-             collect (format "%s (PID %d) in %s"
-                             (or (alist-get 'comm (process-attributes pid)) "process")
-                             pid (abbreviate-file-name dir)))))
+(defun miro-worktree--process-start (pid attrs)
+  "Return a stable start token for PID, or nil if it cannot be verified."
+  (if (eq system-type 'gnu/linux)
+      ;; Linux Emacs derives 'start from two clocks.  Use the kernel's tick
+      ;; count directly: field 22, after the parenthesized process name.
+      (condition-case nil
+          (with-temp-buffer
+            (insert-file-contents-literally (format "/proc/%d/stat" pid))
+            (goto-char (point-max))
+            (when (search-backward ") " nil t)
+              (let ((tick (nth 19 (split-string (buffer-substring (+ (point) 2) (point-max))))))
+                (when (and tick (string-match-p (rx bos (+ digit) eos) tick))
+                  (string-to-number tick)))))
+        (file-error nil))
+    (alist-get 'start attrs)))
 
-(defun miro-worktree--confirm-external (path)
-  "Warn about processes working under PATH without terminating them."
-  (when-let* ((others (miro-worktree--external path)))
-    (unless (yes-or-no-p (format "Processes still running:\n%s\nContinue anyway? "
-                                 (string-join others "\n")))
-      (user-error "Worktree kept"))))
+(defun miro-worktree--external (root &optional only-pid)
+  "List (PID NAME DIRECTORY START) for external processes under ROOT.
+With ONLY-PID, recheck just that process.  A nil START means display only."
+  (let ((owned (cons (emacs-pid) (mapcar #'process-id (process-list)))))
+    (cl-loop for (pid dir) in (miro-processes-working-directories only-pid)
+             when (and (> pid 1) (not (memq pid owned)) (miro-worktree--inside-p dir root))
+             collect (let* ((attrs (process-attributes pid))
+                            (name (alist-get 'comm attrs))
+                            (start (and name (equal (alist-get 'euid attrs) (user-uid))
+                                        (miro-worktree--process-start pid attrs))))
+                       (list pid (or name "process") dir start)))))
+
+(defun miro-worktree--process-label (process)
+  (pcase-let ((`(,pid ,name ,dir ,_) process))
+    (format "%s (PID %d) in %s" name pid (abbreviate-file-name dir))))
+
+(defun miro-worktree--choose-process-row ()
+  "Accept the highlighted row in the read-only process picker."
+  (interactive)
+  ;; Vertico copies the selected candidate into the minibuffer on exit.
+  (let ((inhibit-read-only t))
+    (vertico-exit)))
+
+(defvar-keymap miro-worktree--process-picker-map
+  :doc "Navigation and selection in the review process checklist."
+  "<up>" #'vertico-previous
+  "C-p" #'vertico-previous
+  "<down>" #'vertico-next
+  "C-n" #'vertico-next
+  "RET" #'miro-worktree--choose-process-row
+  "<return>" #'miro-worktree--choose-process-row
+  "SPC" #'miro-worktree--choose-process-row
+  "C-g" #'abort-minibuffers
+  "<remap> <self-insert-command>" #'ignore
+  "<t>" #'ignore)
+
+(defun miro-worktree--select-processes (path processes)
+  "Read a checklist of verified PROCESSES under PATH.  Return the marked rows."
+  (let ((eligible (seq-filter (lambda (proc) (nth 3 proc)) processes))
+        selected)
+    (unless eligible (user-error "Cannot verify any process identities. Worktree kept"))
+    (catch 'done
+      (while t
+        (let* ((ordered (append (seq-remove (lambda (proc) (memq proc selected)) eligible) selected))
+               (rows (cl-loop for proc in ordered
+                              for (pid name dir) = proc
+                              for subdir = (file-relative-name (file-name-as-directory dir) path)
+                              collect (cons (format "%s %s  (PID %d)%s"
+                                                    (if (memq proc selected) "[x]" "[ ]") name pid
+                                                    (if (equal subdir "./") "" (concat "  " subdir)))
+                                            proc)))
+               (stop (format "Stop selected (%d)…" (length selected)))
+               (choices (append (mapcar #'car rows) (when selected (list stop)) '("Back")))
+               (group (lambda (label transform)
+                        (let ((proc (cdr (assoc label rows))))
+                          (cond (transform label)
+                                ((null proc) "Actions")
+                                ((memq proc selected) "Selected to stop")
+                                (t "Available")))))
+               (table (lambda (input pred action)
+                        (if (eq action 'metadata)
+                            `(metadata (group-function . ,group) (display-sort-function . identity))
+                          (complete-with-action action choices input pred))))
+               (vertico-map miro-worktree--process-picker-map)
+               (choice (minibuffer-with-setup-hook
+                           (lambda () (setq-local buffer-read-only t))
+                         (completing-read
+                          (format "↑/↓ or C-p/C-n to move, RET/SPC to choose (%d marked): "
+                                  (length selected))
+                          table nil t nil t)))
+               (proc (cdr (assoc choice rows))))
+          (cond ((equal choice stop) (throw 'done selected))
+                ((null proc) (throw 'done nil))
+                ((memq proc selected) (setq selected (delq proc selected)))
+                (t (setq selected (append selected (list proc))))))))))
+
+(defun miro-worktree--stop-selected (path processes)
+  "Select external PROCESSES to stop and recheck each under PATH before signaling."
+  (let ((selected (miro-worktree--select-processes path processes)))
+    (when (and selected
+               (y-or-n-p (format "Send SIGTERM to %s? "
+                                 (mapconcat #'miro-worktree--process-label selected ", "))))
+      (pcase-dolist (`(,pid ,name ,_ ,start) selected)
+        ;; The filtered lsof query rechecks membership even if the cwd moved.
+        (let ((now (assq pid (miro-worktree--external path pid))))
+          (if (and (equal name (nth 1 now)) (equal start (nth 3 now)))
+              (progn
+                (unless (zerop (signal-process pid 'SIGTERM))
+                  (user-error "Could not send SIGTERM to PID %d. Worktree kept" pid))
+                (message "Sent SIGTERM to %s" (miro-worktree--process-label now)))
+            (message "Skipped PID %d: process changed, exited or left the worktree" pid)))))))
+
+(defun miro-worktree--confirm-external (path &optional review)
+  "Show processes using PATH.  When finishing a REVIEW, offer selective SIGTERM."
+  (let ((others (miro-worktree--external path)))
+    (while others
+      (let ((prompt (concat "Processes still running:\n"
+                            (mapconcat #'miro-worktree--process-label others "\n"))))
+        (if review
+            (pcase (read-char-choice
+                    (concat prompt "\n[k/RET] Keep worktree  [s] Stop selected…  [l] Leave running and continue ")
+                    '(?k ?\r ?s ?l))
+              (?s (miro-worktree--stop-selected path others)
+                  (setq others (miro-worktree--external path)))
+              (?l (setq others nil))
+              (_ (user-error "Worktree kept")))
+          (unless (yes-or-no-p (concat prompt "\nContinue anyway? "))
+            (user-error "Worktree kept"))
+          (setq others nil))))))
 
 (defun miro-worktree--records (&rest args)
   "Read NUL-separated Git records for ARGS, aborting on failure."
@@ -434,7 +546,7 @@ Require FORCE to allow discarding changes.  Mention deletion of BRANCH."
     (when (and dirty (not force))
       (user-error "Uncommitted changes in %s, use C-u to discard them" path))
     (miro-worktree--buffers path)
-    (miro-worktree--confirm-external path)
+    (miro-worktree--confirm-external path branch)
     (unless (cond
              (branch
               (yes-or-no-p
