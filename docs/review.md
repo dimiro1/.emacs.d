@@ -1,7 +1,6 @@
 # Reviewing GitHub pull requests in Emacs
 
-See [PR reviews](../README.md#github-pr-reviews) for the commands and
-[stacked pull requests](../README.md#stacked-pull-requests) for navigation.
+Sign in with `gh auth login`. See [commands](#commands) and [stack reviews](#stack-reviews).
 
 ## The review loop
 
@@ -21,8 +20,8 @@ See [PR reviews](../README.md#github-pr-reviews) for the commands and
    or finish to remove the local review environment.
 
 The worktree is an ordinary `project.el` project. Keep Emacs's normal buffer
-and window behavior. Reuse [Magit and Ediff](../README.md#reviewing-commits-and-pull-requests)
-for file selection, navigation and comparison.
+and window behavior. Reuse Magit and Ediff for file selection, navigation
+and comparison.
 
 ## Commands
 
@@ -187,8 +186,7 @@ sends SIGTERM immediately, even if you later cancel worktree removal.
 Emacs checks each process's identity and directory again before signaling
 it, then shows any processes still using the worktree.
 
-Reuse [worktree removal safeguards](../README.md#git-worktrees). Block
-ordinary cleanup on staged, unstaged or untracked changes and unexpected
+Block ordinary cleanup on staged, unstaged or untracked changes and unexpected
 local commits, including on inactive stack branches. With `C-u`, show what
 would be discarded and require explicit confirmation. Warn about ignored
 files and external processes. Never discard unsaved buffers, bypass
