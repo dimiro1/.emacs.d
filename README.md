@@ -21,8 +21,14 @@ Use `M-x list-packages` for manual package upgrades.
 
 Start Emacs graphically or with `emacs -nw`. For a persistent session, run
 `emacs --daemon` once and connect with `emacsclient -c` or `emacsclient -t`.
-Graphical frames use JetBrains Mono at 14 pt. Terminal sessions use the
-terminal emulator's font.
+
+Graphical frames use IosevkaMiro Regular at 15 pt. On a new machine, install
+the [Normal width fonts](fonts/IosevkaMiro/Normal/) before starting Emacs.
+On macOS, copy the TTF files into `~/Library/Fonts/`. The
+[font directory](fonts/IosevkaMiro/) also includes the Extended width,
+the custom build plan and the SIL Open Font License.
+Terminal sessions use the terminal emulator's font.
+
 On macOS, graphical and daemon sessions import PATH, MANPATH and SDKROOT from
 the shell. Restart an existing daemon after changing the configuration.
 

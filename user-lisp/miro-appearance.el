@@ -26,7 +26,7 @@
 
 ;; Face heights are in tenths of a point. Keep the font across theme changes.
 (custom-set-faces
- '(default ((((type graphic)) (:family "JetBrains Mono" :height 140)))))
+ '(default ((((type graphic)) (:family "IosevkaMiro" :width normal :weight normal :height 150)))))
 
 (use-package spacious-padding
   :if (or (display-graphic-p) (daemonp))
