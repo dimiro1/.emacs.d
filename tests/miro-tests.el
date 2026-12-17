@@ -2,6 +2,41 @@
 
 (require 'ert)
 (require 'magit)
+(require 'xref)
+
+(ert-deftest miro-xref-restores-each-definition-jump-view ()
+  (save-window-excursion
+    (with-temp-buffer
+      (switch-to-buffer (current-buffer))
+      (insert (make-string 200 ?\n))
+      (let* ((history (cons nil nil))
+             (xref-history-storage (lambda () history))
+             (xref-backend-functions (list (lambda () 'test))))
+        (cl-letf (((symbol-function 'xref-backend-definitions)
+                   (lambda (_backend id)
+                     (list (xref-make id (xref-make-buffer-location
+                                          (current-buffer) (string-to-number id)))))))
+          (goto-char 30)
+          (set-window-start nil 23)
+          (xref-find-definitions "90")
+          (set-window-start nil 85)
+          (xref-find-definitions "150")
+          (set-window-start nil 140)
+          (xref-go-back)
+          (should (= (point) 90))
+          (should (= (window-start) 85))
+          (xref-go-back)
+          (should (= (point) 30))
+          (should (= (window-start) 23))
+          ;; Going forward creates a fresh back entry for the current view.
+          (set-window-start nil 20)
+          (xref-go-forward)
+          (save-excursion
+            (goto-char (point-min))
+            (insert "new line\n"))
+          (xref-go-back)
+          (should (= (point) 39))
+          (should (= (window-start) 29)))))))
 
 (ert-deftest miro-format-rolls-back-partial-output ()
   (with-temp-buffer
