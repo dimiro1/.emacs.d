@@ -23,9 +23,29 @@
   (global-auto-revert-non-file-buffers t)
   (global-auto-revert-mode t))
 
+(defvar dired-actual-switches)
+(defun miro-defaults--setup-dired ()
+  "Show size, date and name.  Use `(' to toggle full details."
+  ;; Only add GNU ls options to default local listings.  Remote hosts
+  ;; may use a different ls, and explicit switches should take precedence.
+  (when (and (equal dired-actual-switches "-Alhp")
+             (not (file-remote-p default-directory))
+             (or (eq system-type 'gnu/linux) (equal insert-directory-program "gls")))
+    (dired-sort-other "-Alhp --group-directories-first --time-style=long-iso" t))
+  ;; The date occupies one column in long-iso and three in traditional ls.
+  (setopt-local dired-hide-details-preserved-columns
+                (if (string-match-p "--time-style=long-iso" dired-actual-switches)
+                    '(5 6)
+                  '(5 6 7 8)))
+  (dired-hide-details-mode 1)
+  (hl-line-mode 1))
+
 (use-package dired
-  :defer t
-  :custom (dired-auto-revert-buffer t))
+  :functions (dired-sort-other dired-hide-details-mode)
+  :hook (dired-mode . miro-defaults--setup-dired)
+  :custom
+  (dired-auto-revert-buffer t)
+  (dired-listing-switches "-Alhp"))
 
 ;; Track touched lines, including a paste or a deletion.  Markers follow
 ;; subsequent edits.  Consecutive keystrokes on the same line need one pair.
