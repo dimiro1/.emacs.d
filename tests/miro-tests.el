@@ -4,6 +4,26 @@
 (require 'magit)
 (require 'xref)
 
+(ert-deftest miro-expand-region-repeats-in-both-directions ()
+  (save-window-excursion
+    (with-temp-buffer
+      (switch-to-buffer (current-buffer))
+      (emacs-lisp-mode)
+      (insert "(message \"hello world\")")
+      (goto-char 13)
+      (let ((transient-mark-mode t) selections)
+        (add-hook 'post-command-hook
+                  (lambda ()
+                    (when (memq this-command '(er/expand-region er/contract-region))
+                      (push (buffer-substring-no-properties (region-beginning) (region-end))
+                            selections)))
+                  99 t)
+        (execute-kbd-macro (kbd "C-= = - = C-- C-f"))
+        (should (equal (nreverse selections)
+                       '("hello" "hello world" "hello" "hello world" "hello")))
+        (should (eq (key-binding "=") 'self-insert-command))
+        (should (eq (key-binding "-") 'self-insert-command))))))
+
 (ert-deftest miro-xref-restores-each-definition-jump-view ()
   (save-window-excursion
     (with-temp-buffer

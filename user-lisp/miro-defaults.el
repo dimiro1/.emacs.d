@@ -9,6 +9,7 @@
         electric-pair-mode t
         show-paren-mode t
         which-key-mode t
+        repeat-mode t
         recentf-mode t
         savehist-mode t
         save-place-mode t)

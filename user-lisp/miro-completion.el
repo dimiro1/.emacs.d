@@ -73,6 +73,17 @@
   (avy-all-windows t)
   (avy-keys '(?t ?n ?s ?e ?r ?i ?a ?o))) ; Colemak-DH home row
 
+(use-package expand-region
+  :bind (("C-=" . er/expand-region)
+         ("C--" . er/contract-region))
+  ;; Let repeat-mode handle both directions without a second temporary map.
+  :custom (expand-region-fast-keys-enabled nil)
+  :init
+  (defvar-keymap miro-expand-region-repeat-map
+    :repeat t
+    "=" #'er/expand-region
+    "-" #'er/contract-region))
+
 (defun miro-completion--corfu-auto ()
   "Enable automatic suggestions only for programming buffers."
   (setopt-local corfu-auto t))
