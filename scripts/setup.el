@@ -6,7 +6,7 @@
 
 (defconst miro-packages
   (append '(vertico marginalia consult orderless corfu avy expand-region magit diff-hl
-            modus-themes ef-themes spacious-padding parinfer-rust-mode)
+            modus-themes ef-themes spacious-padding parinfer-rust-mode eca)
           (when (eq system-type 'darwin) '(exec-path-from-shell))
           (unless (locate-library "markdown-ts-mode") '(markdown-mode))))
 

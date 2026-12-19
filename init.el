@@ -8,6 +8,7 @@
 (require 'miro-appearance)
 (require 'miro-completion)
 (require 'miro-project)
+(require 'miro-eca)
 (require 'miro-languages)
 (require 'miro-git)
 
