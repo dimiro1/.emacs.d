@@ -37,6 +37,9 @@
 (require 'miro-python)
 (require 'miro-js-ts)
 
+(use-package elisp-inlay-hints
+  :hook (emacs-lisp-mode . elisp-inlay-hints-mode))
+
 ;; Emacs 32 ships markdown-ts-mode.  Emacs 31 uses the NonGNU ELPA mode.
 (unless (locate-library "markdown-ts-mode")
   (use-package markdown-mode
