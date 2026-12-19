@@ -3,6 +3,9 @@
 (when (< emacs-major-version 31)
   (error "This configuration requires Emacs 31 or newer"))
 
+;; Start maximized, leaving subsequent frames independent.
+(add-to-list 'initial-frame-alist '(fullscreen . maximized))
+
 ;; Terminal-only builds can omit the graphical frame controls.
 (when (fboundp 'tool-bar-mode)
   (setopt tool-bar-mode nil))
