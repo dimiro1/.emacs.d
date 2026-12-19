@@ -27,7 +27,12 @@
       (unless (memq role '(guide canvas cursorline panel selection fill fill_ink
                           added removed changed added_text removed_text changed_text))
         (dolist (surface '(canvas cursorline panel selection))
-          (redshift-check--contrast theme colors role surface
-                                    (if (memq role '(faint punct stale)) 3.0 4.5)))))
+          (redshift-check--contrast
+           theme colors role surface
+           (cond ((memq role '(faint punct stale)) 3.0)
+                 ;; Keep small hints readable on the editing background
+                 ;; and current line, and muted on selections and panels.
+                 ((and (eq role 'inlay) (memq surface '(selection panel))) 3.0)
+                 (t 4.5))))))
     (pcase-dolist (`(,fg ,bg) '((fill_ink fill) (info added) (error removed) (warning changed)))
       (redshift-check--contrast theme colors fg bg 4.5))))

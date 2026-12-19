@@ -9,8 +9,9 @@
     "parameter": "#ffb49f",
     "property": "#91c8d6",
     "text": "#c6cbd0",
-    "comment": "#94a0b5",
-    "doc": "#a2acbf",
+    "dim": "#94a0b5",
+    "comment": "#b5a586",
+    "doc": "#bdb099",
     "punct": "#7c808d",
     "operator": "#ee8496",
     "constant": "#f5aa65",
@@ -41,6 +42,7 @@
     "note": "#72cabf"
   },
   "redshift": {
+    "inlay": "#858fa5",
     "canvas": "#1e202e",
     "cursorline": "#252738",
     "panel": "#2b2d42",
@@ -54,6 +56,7 @@
     "changed_text": "#3a2b1d"
   },
   "redshift-midnight": {
+    "inlay": "#818ba1",
     "canvas": "#13141f",
     "cursorline": "#181a26",
     "panel": "#1d1e2e",
@@ -75,7 +78,8 @@
     "number": "#964320",
     "parameter": "#913e33",
     "property": "#275e76",
-    "doc": "#525c74",
+    "comment": "#765812",
+    "doc": "#765812",
     "punct": "#646980",
     "operator": "#962b51",
     "constant": "#874504",
@@ -111,8 +115,9 @@
     "changed_text": "#f4d395"
   },
   "redshift-dawn": {
+    "inlay": "#636a81",
     "text": "#2b2d42",
-    "comment": "#565d73",
+    "dim": "#565d73",
     "canvas": "#f2f3f8",
     "cursorline": "#e9ebf3",
     "panel": "#e2e5ef",
@@ -121,8 +126,9 @@
     "guide": "#cdd1e0"
   },
   "redshift-paper": {
+    "inlay": "#776764",
     "text": "#352d36",
-    "comment": "#685956",
+    "dim": "#685956",
     "canvas": "#faf6f2",
     "cursorline": "#f3ede8",
     "panel": "#ece5df",
@@ -131,8 +137,9 @@
     "guide": "#e2d7cc"
   },
   "redshift-daylight": {
+    "inlay": "#686d7d",
     "text": "#292b38",
-    "comment": "#5c5e6b",
+    "dim": "#5c5e6b",
     "canvas": "#fafafa",
     "cursorline": "#f0f1f3",
     "panel": "#e8e9ed",

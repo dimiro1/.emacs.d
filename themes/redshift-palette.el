@@ -10,7 +10,7 @@
     (redshift-dawn . light) (redshift-paper . light) (redshift-daylight . light)))
 
 (defconst redshift-roles
-  '(text strong comment doc keyword modifier operator punct string escape regexp
+  '(text strong dim inlay comment doc keyword modifier operator punct string escape regexp
     number constant builtin fn method constructor parameter property event namespace
     type class struct interface enum enumMember typeParameter decorator macro
     annotation stale error warning info note faint canvas cursorline panel selection
