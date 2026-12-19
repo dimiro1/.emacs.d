@@ -27,13 +27,14 @@
     (fg-edge   "#e3e5ce" "#212636" fg-alt)
     (fg        "#d5d7c0" "#34394a" fg-main cursor keyword type operator variable variable-use)
     (fg-mid    "#b3b59f" "#4f5567" fg-mode-line-active fg-mode-line-inactive)
-    (fg-mid2   "#91937d" "#6c7285" fg-dim comment docstring docmarkup)
+    (fg-mid2   "#91937d" "#6c7285" fg-dim)
+    (inlay     "#8093a3" "#616b79")
     (red       "#ffc0c4" "#870600" red-cooler red-faint red-intense err underline-err
                modeline-err fg-removed fg-removed-intense bg-removed-fringe fg-prominent-err)
     (orange    "#fcc9a0" "#835200" red-warmer yellow-warmer rust bracket delimiter
                punctuation fg-heading-1 accent-1)
     (yellow    "#e0d699" "#626200" yellow-cooler yellow-faint yellow-intense gold
-               identifier property warning underline-warning modeline-warning
+               comment docstring docmarkup identifier property warning underline-warning modeline-warning
                fg-prominent-warning bg-search-current fg-heading-2)
     (green     "#b4e3b5" "#1d7300" green-warmer green-cooler green-faint green-intense
                olive string fg-added fg-added-intense bg-added-fringe fg-heading-3)
@@ -93,7 +94,7 @@
     `(font-lock-escape-face ((t :foreground ,cyan)))
     `(font-lock-regexp-face ((t :foreground ,cyan)))
     `(font-lock-property-use-face ((t :foreground ,yellow)))
-    `(font-lock-comment-face ((t :foreground ,fg-mid2 :slant normal)))
+    `(font-lock-comment-face ((t :foreground ,yellow :slant normal)))
     `(font-lock-comment-delimiter-face ((t :inherit font-lock-comment-face)))
     `(font-lock-doc-face ((t :inherit font-lock-comment-face)))
     `(font-lock-doc-markup-face ((t :inherit font-lock-comment-face)))
@@ -122,7 +123,8 @@
     `(eglot-semantic-async ((t :inherit nil)))
     `(eglot-semantic-modification ((t :inherit nil)))
     `(eglot-semantic-documentation ((t :inherit nil)))
-    `(eglot-inlay-hint-face ((t :foreground ,fg-mid2)))
+    `(eglot-inlay-hint-face ((t :foreground ,inlay :height 0.85 :weight normal :slant normal)))
+    `(elisp-inlay-hints ((t :foreground ,inlay :height 0.85 :weight normal :slant normal)))
     `(eglot-highlight-symbol-face ((t :background ,bg-mid2)))
     `(show-paren-match ((t :background ,bg-mid2 :weight bold)))
     `(line-number-current-line ((t :background ,bg-mid :foreground ,azure :weight bold)))
